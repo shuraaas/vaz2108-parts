@@ -1,0 +1,21 @@
+HTTP/1.1 200 Connection established
+
+HTTP/1.1 200 OK
+Server: nginx
+Date: Fri, 18 Dec 2026 04:25:26 GMT
+Content-Type: text/html; charset=UTF-8
+Content-Length: 150307
+Connection: keep-alive
+Vary: HTTPS,Accept-Encoding
+P3P: policyref="/bitrix/p3p.xml", CP="NON DSP COR CUR ADM DEV PSA PSD OUR UNR BUS UNI COM NAV INT DEM STA"
+X-Powered-CMS: Bitrix Site Manager (5c5587d15075e733be0848003256f7b4)
+X-DevSrv-CMS: Bitrix
+Set-Cookie: PHPSESSID=GxvTYGFxmCfPgwTnJhid0Bh767FixLtC; path=/; domain=cs20.ru; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Set-Cookie: BITRIX_SM_GUEST_ID=12591723; expires=Mon, 13-Dec-2027 04:25:25 GMT; Max-Age=31103999; path=/; domain=cs20.ru
+Set-Cookie: BITRIX_SM_LAST_VISIT=18.12.2026%2007%3A25%3A25; expires=Mon, 13-Dec-2027 04:25:25 GMT; Max-Age=31103999; path=/; domain=cs20.ru
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+

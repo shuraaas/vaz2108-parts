@@ -1,0 +1,16 @@
+HTTP/1.1 200 Connection established
+
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Thu, 17 Dec 2026 10:58:13 GMT
+Content-Type: text/html; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+P3P: policyref="/bitrix/p3p.xml", CP="NON DSP COR CUR ADM DEV PSA PSD OUR UNR BUS UNI COM NAV INT DEM STA"
+X-Powered-CMS: Bitrix Site Manager (a342cc46c010cdd4bc630eecee253d69)
+Set-Cookie: PHPSESSID=9Xle7nPd8mhrPcxX7o6dDMefDqGkP4If; path=/; domain=interkom-l.ru; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Set-Cookie: BITRIX_SM_CURRENT_CITY=109; expires=Tue, 14 Dec 2038 10:58:13 GMT; Max-Age=378432000; path=/; domain=interkom-l.ru; HttpOnly
+

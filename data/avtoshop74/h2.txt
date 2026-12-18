@@ -1,0 +1,23 @@
+HTTP/1.1 200 Connection established
+
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 17 Dec 2026 11:19:55 GMT
+Content-Type: application/json; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+X-Robots-Tag: noindex
+X-Content-Type-Options: nosniff
+Access-Control-Expose-Headers: X-WP-Total, X-WP-TotalPages, Link, Cart-Token
+Access-Control-Allow-Headers: Authorization, X-WP-Nonce, Content-Disposition, Content-MD5, Content-Type, Cart-Token, Nonce
+X-WP-Total: 158
+X-WP-TotalPages: 2
+Link: <https://avtoshop74.ru/wp-json/wc/store/v1/products?search=2108&page=2#038;per_page=100&#038;page=1>; rel="next"
+Allow: GET
+Access-Control-Allow-Methods: OPTIONS, GET, POST, PUT, PATCH, DELETE
+Access-Control-Allow-Credentials: true
+Vary: Origin
+Set-Cookie: delayed_ym_data=deleted; expires=Thu, 01 Jan 1970 00:00:01 GMT; Max-Age=0; path=/
+Set-Cookie: shop_per_page=100; path=/; secure
+Last-Modified: Thu, 01 Jan 1970 00:00:00 GMT
+

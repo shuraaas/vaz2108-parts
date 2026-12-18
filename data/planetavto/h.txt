@@ -1,0 +1,15 @@
+HTTP/1.1 200 Connection established
+
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 17 Dec 2026 09:08:07 GMT
+Content-Type: text/html;charset=utf-8
+Content-Length: 528564
+Connection: keep-alive
+Vary: Accept-Encoding
+set-cookie: userLocation=%7B%22userLocation%22%3A%7B%22unrestricted_value%22%3A%22454000%2C%20%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BE%D0%B1%D0%BB%2C%20%D0%B3%20%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%22%2C%22value%22%3A%22%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%22%2C%22id%22%3A1508291%2C%22region_id%22%3A1508290%2C%22name_prepositional%22%3A%22%D0%B2%20%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%D0%B5%22%2C%22desc%22%3A%22%D0%95%D1%81%D1%82%D1%8C%20%D0%BF%D1%83%D0%BD%D0%BA%D1%82%D1%8B%20%D0%B2%D1%8B%D0%B4%D0%B0%D1%87%D0%B8%22%2C%22domain_name%22%3A%22chelyabinsk.planetavto.ru%22%2C%22city_kladr_id%22%3A%227400000100000%22%2C%22has_pvz%22%3Atrue%2C%22has_delivery%22%3Atrue%2C%22delivery%22%3A%7B%22min_order_price%22%3A1000%2C%22sum%22%3A200%2C%22planetavto%22%3A%7B%22min_order_price%22%3A1000%2C%22sum%22%3A200%7D%2C%22boxberry%22%3A%7B%22min_order_price%22%3A500%2C%22sum%22%3A99%7D%7D%2C%22stockId%22%3A%22%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%22%2C%22data%22%3A%7B%22postal_code%22%3A%22454000%22%2C%22region_kladr_id%22%3A%227400000000000%22%2C%22region_with_type%22%3A%22%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BE%D0%B1%D0%BB%22%2C%22city_kladr_id%22%3A%227400000100000%22%2C%22city%22%3A%22%D0%A7%D0%B5%D0%BB%D1%8F%D0%B1%D0%B8%D0%BD%D1%81%D0%BA%22%2C%22fias_id%22%3A%22a376e68d-724a-4472-be7c-891bdb09ae32%22%2C%22kladr_id%22%3A%227400000100000%22%2C%22geoname_id%22%3A%221508291%22%2C%22geo_lat%22%3A%2255.159888%22%2C%22geo_lon%22%3A%2261.402527%22%7D%2C%22available%22%3Atrue%7D%7D; Max-Age=31536000; Domain=.planetavto.ru; Path=/; Secure
+set-cookie: locationConfirmed=%7B%22locationConfirmed%22%3Afalse%7D; Max-Age=31536000; Domain=.planetavto.ru; Path=/; Secure
+set-cookie: view_guid=view_mxrc6tbz_0bhd380yq; Max-Age=1800; Path=/; SameSite=Strict
+x-powered-by: Nuxt
+X-Scanner: 0
+
