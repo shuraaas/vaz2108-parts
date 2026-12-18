@@ -1,0 +1,45 @@
+import catalog from './catalog.json';
+
+export type Item = {
+  i: number;
+  name: string;
+  price: number;
+  buy: boolean;
+  url: string;
+  group: string;
+  sub: string;
+  related: boolean;
+  sheet: number;
+  cell: number;
+  shop: number;
+};
+
+type Row = [string, number, number, string, string, string, number, number, number, number];
+
+export const SHOPS = ['База Ваза', 'Динамика 74', 'Планета Авто', 'Интерком-Л', 'Автошоп 74', 'CS20'];
+export const SHOP_COLORS = ['#c8102e', '#1f6f43', '#1f4fbf', '#7a3db8', '#b35c00', '#0e7c86'];
+
+const ORDER = ['Двигатель', 'Система подачи топлива', 'Система охлаждения', 'Выхлопная система', 'Коробка передач', 'Трансмиссия', 'Ходовая часть', 'Рулевое управление', 'Тормозная система', 'Электрика', 'Фильтры', 'Кузов', 'ВАЗ кузовные детали окрашенные', 'Бамперы окрашенные', 'Оптика и лампы', 'Салон', 'Отопитель и омыватель', 'Мелкие детали и метизы', 'Диски и колёса', 'Аксессуары', 'Инструмент', 'Автохимия и масла', 'Г.А.З. запчасти', 'Прочее'];
+
+export const ITEMS: Item[] = (catalog.items as Row[]).map(([name, price, buy, url, group, sub, m, sheet, cell, shop], i) => ({
+  i, name, price, buy: buy === 1, url, group, sub, related: m === 2, sheet, cell, shop,
+}));
+
+export const MATCHES: number[][] = catalog.cmp;
+
+export const MATCH_OF = new Map<number, number[]>();
+for (const g of MATCHES) for (const i of g) MATCH_OF.set(i, g);
+
+export const rank = (g: string) => {
+  const i = ORDER.indexOf(g);
+  return i < 0 ? 99 : i;
+};
+
+export const byRank = (a: string, b: string) => rank(a) - rank(b);
+
+export const fmt = (n: number) => n.toLocaleString('ru-RU');
+
+export const plural = (n: number, one: string, few: string, many: string) => {
+  const m = n % 10, k = n % 100;
+  return m === 1 && k !== 11 ? one : m >= 2 && m <= 4 && (k < 10 || k >= 20) ? few : many;
+};

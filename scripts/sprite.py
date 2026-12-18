@@ -21,6 +21,6 @@ for s in range(0, len(ids), per):
         im.thumbnail((T, T))
         sheet.paste(im, ((i % N) * T + (T - im.width) // 2, (i // N) * T + (T - im.height) // 2))
         out[pid] = [s // per, i]
-    sheet.save(os.path.join(base, 'site', f's{s // per}.webp'), 'WEBP', quality=72)
+    sheet.save(os.path.join(base, 'public', f's{s // per}.webp'), 'WEBP', quality=72)
 json.dump(out, open(os.path.join(base, 'data', 'spritemap.json'), 'w'))
 print(len(out), (len(ids) + per - 1) // per)

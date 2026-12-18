@@ -4,13 +4,25 @@
 
 Сайт: https://shuraaas.github.io/vaz2108-parts/
 
+## Разработка
+
+Нужен Node 20.19+.
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run build` собирает сайт в `dist/`: один `index.html` со всем кодом и данными и картинки `s*.webp`. Такой `index.html` открывается и с диска, без сервера.
+
 ## Папки
 
 | Папка | Что там |
 |-------|---------|
-| `site/` | готовый сайт: `index.html` и картинки-спрайты `s*.webp`. Его выкладывает GitHub Pages |
-| `src/template.html` | шаблон страницы: вёрстка, стили и скрипт |
-| `scripts/` | сбор данных и сборка страницы |
+| `src/` | приложение на React и TypeScript |
+| `src/catalog.json` | данные для страницы, их пишет `npm run data`; в git не попадает |
+| `public/` | картинки-спрайты `s*.webp` |
+| `scripts/` | сбор и подготовка данных |
 | `data/` | собранные данные по магазинам |
 | `data/images/` | исходные фото товаров, в git не попадают |
 
@@ -25,26 +37,24 @@
 | `data/avtoshop74/` | Автошоп 74 |
 | `data/cs20/` | CS20 |
 
-## Сборка
+## Обновление данных
 
-Нужны Node 18+ и, для картинок, Python с Pillow.
+Нужен Python с Pillow для картинок.
 
 ```bash
 node scripts/build.mjs
 node scripts/match2.mjs
 python scripts/sprite.py
-node scripts/page.mjs
+npm run build
 ```
 
 - `build.mjs` объединяет товары магазинов в `data/combined.json` и раскладывает их по категориям.
 - `match2.mjs` ищет одинаковые товары в разных магазинах: `data/cmp.json`.
-- `sprite.py` собирает фото из `data/images/` в `site/s*.webp` и пишет `data/spritemap.json`.
-- `page.mjs` подставляет данные в `src/template.html` и пишет `site/index.html`.
-
-Если менялся только шаблон, достаточно `node scripts/page.mjs`.
+- `sprite.py` собирает фото из `data/images/` в `public/s*.webp` и пишет `data/spritemap.json`.
+- `scripts/export.mjs` (`npm run data`, запускается сам перед `dev` и `build`) готовит `src/catalog.json`.
 
 Сбор данных с сайтов: `crawl.mjs` и `cats.mjs` (База Ваза), `crawl2.mjs` и `crawl2b.mjs` (Динамика 74), `crawl3.mjs` и `crawl3b.mjs` (Планета Авто), `crawl4.mjs` (Интерком-Л), `crawl6.mjs` (CS20). Автошоп 74 собран через Store API WooCommerce: `/wp-json/wc/store/v1/products?category=72`.
 
 ## Публикация
 
-После push в `main` с изменениями в `site/` GitHub Action `.github/workflows/pages.yml` выкладывает папку `site/` на GitHub Pages. В настройках репозитория Settings → Pages → Source должно стоять «GitHub Actions».
+После push в `main` GitHub Action `.github/workflows/pages.yml` собирает сайт и выкладывает `dist/` на GitHub Pages. В настройках репозитория Settings → Pages → Source должно стоять «GitHub Actions».
