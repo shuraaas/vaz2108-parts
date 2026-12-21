@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { BY_ID, ITEMS, MATCH_OF, SHOPS, fmt, plural, type Item } from '../data';
 import { KITS, resolve, type Kit, type Tier } from '../kits';
 import { decodeList, encodeList, useList } from '../list';
+import { useHref, useNavigate } from 'react-router';
 import { ShopBadge } from './Card';
 
 const total = (picks: { units: number; item: Item | null }[]) => picks.reduce((s, p) => s + (p.item ? p.item.price * p.units : 0), 0);
@@ -85,6 +86,8 @@ function KitCard({ kit }: { kit: Kit }) {
 export function ListView({ hidden, share }: { hidden: boolean; share: string | null }) {
   const { list, set, add, replace, clear } = useList();
   const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const shareHref = useHref('/list?share=' + encodeList(list));
   const rows = Object.entries(list).map(([id, qty]) => ({ item: BY_ID.get(id)!, qty })).filter(r => r.item);
   const sum = rows.reduce((s, r) => s + r.item.price * r.qty, 0);
   const byShop = SHOPS.map((_, i) => rows.filter(r => r.item.shop === i).reduce((s, r) => s + r.item.price * r.qty, 0));
@@ -93,7 +96,7 @@ export function ListView({ hidden, share }: { hidden: boolean; share: string | n
   const shared = share ? decodeList(share) : [];
 
   const copy = async () => {
-    const url = location.href.split('#')[0] + '#list=' + encodeList(list);
+    const url = new URL(shareHref, location.href).href;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -109,8 +112,8 @@ export function ListView({ hidden, share }: { hidden: boolean; share: string | n
         <Card className="no-print mb-5 ring-primary">
           <CardContent className="flex flex-wrap items-center gap-2">
             <p className="mr-3">По ссылке пришёл список: {shared.length} {plural(shared.length, 'позиция', 'позиции', 'позиций')}.</p>
-            <Button onClick={() => { add(shared); location.hash = '#list'; }}>Добавить к моему списку</Button>
-            <Button variant="outline" onClick={() => { clear(); add(shared); location.hash = '#list'; }}>Заменить мой список</Button>
+            <Button onClick={() => { add(shared); navigate('/list', { replace: true }); }}>Добавить к моему списку</Button>
+            <Button variant="outline" onClick={() => { clear(); add(shared); navigate('/list', { replace: true }); }}>Заменить мой список</Button>
           </CardContent>
         </Card>
       )}

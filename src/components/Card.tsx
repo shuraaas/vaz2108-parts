@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card as UiCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { ITEMS, MATCH_OF, SHOPS, SHOP_COLORS, fmt, type Item } from '../data';
+import { Link } from 'react-router';
+import { asset } from '../base';
 import { useList } from '../list';
 
 const T = 128;
@@ -23,7 +25,7 @@ function Photo({ item }: { item: Item }) {
     <div
       className="mx-auto size-32 rounded-md bg-white bg-no-repeat"
       style={{
-        backgroundImage: `url(s${item.sheet}.webp)`,
+        backgroundImage: `url(${asset(`s${item.sheet}.webp`)})`,
         backgroundPosition: `${-(item.cell % 10) * T}px ${-Math.floor(item.cell / 10) * T}px`,
       }}
     />
@@ -89,7 +91,7 @@ export function AddButton({ item }: { item: Item }) {
   return (
     <div className="mt-auto flex items-center justify-between rounded-lg border border-primary bg-primary/10">
       <Button variant="ghost" size="icon" onClick={() => set(item.id, q - 1)} aria-label="Меньше"><MinusIcon /></Button>
-      <a href="#list" className="text-xs font-medium hover:underline">в списке: {q}</a>
+      <Link to="/list" className="text-xs font-medium hover:underline">в списке: {q}</Link>
       <Button variant="ghost" size="icon" onClick={() => set(item.id, q + 1)} aria-label="Больше"><PlusIcon /></Button>
     </div>
   );

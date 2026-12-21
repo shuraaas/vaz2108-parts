@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { byRank, fmt, type Item } from '../data';
-import { catHref } from '../route';
+import { Link } from 'react-router';
+import { ALL, catHref } from '../route';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -16,7 +17,7 @@ type Props = {
   sub: string | null;
   sort: Sort;
   searching: boolean;
-  nav: number;
+  nav: string;
   wide: boolean;
   hidden: boolean;
 };
@@ -74,7 +75,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
   useEffect(() => setSideOpen(wide), [wide]);
 
   useEffect(() => {
-    if (!nav) return;
+    if (!nav || nav === 'default') return;
     if (routeGroup) setOpen(s => (s.has(routeGroup) ? s : new Set(s).add(routeGroup)));
     if (!wide) setSideOpen(false);
     const tools = document.getElementById('tools');
@@ -126,19 +127,19 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
       }
       return (
         <section key={k} className="group/sec">
-          <h3 className="mt-7 mb-3 border-t-[3px] border-primary pt-2.5 font-heading text-lg font-semibold group-first/sec:mt-2"><a href={catHref(k)} className="hover:underline">{k}</a> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
+          <h3 className="mt-7 mb-3 border-t-[3px] border-primary pt-2.5 font-heading text-lg font-semibold group-first/sec:mt-2"><Link to={catHref(k)} className="hover:underline">{k}</Link> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
           {grid(subsOf(s).flatMap(e => e[1]))}
         </section>
       );
     });
   } else if (!subs) {
     head = <H2>{group}</H2>;
-    body = <p className="py-10 text-muted-foreground">В этой категории ничего не нашлось при текущих фильтрах. <a href="#all" className="text-primary underline">Показать все категории</a></p>;
+    body = <p className="py-10 text-muted-foreground">В этой категории ничего не нашлось при текущих фильтрах. <Link to={ALL} className="text-primary underline">Показать все категории</Link></p>;
   } else if (sub) {
     const items = subs.get(sub) ?? [];
     head = (
       <>
-        <p className="mb-1 text-sm text-muted-foreground"><a href={catHref(group)} className="hover:underline">{group}</a> ›</p>
+        <p className="mb-1 text-sm text-muted-foreground"><Link to={catHref(group)} className="hover:underline">{group}</Link> ›</p>
         <H2 n={items.length}>{sub}</H2>
       </>
     );
@@ -150,7 +151,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
         <H2 n={count(subs)}>{group}</H2>
         <nav className="mb-2 flex flex-wrap gap-1.5">
           {entries.map(([name, a]) => (
-            <Badge key={name} variant="outline" className="h-8 px-3 text-[13px] transition-colors hover:border-primary/60 hover:bg-accent" render={<a href={catHref(group, name)} />}>
+            <Badge key={name} variant="outline" className="h-8 px-3 text-[13px] transition-colors hover:border-primary/60 hover:bg-accent" render={<Link to={catHref(group, name)} />}>
               {name} <span className="text-muted-foreground">{a.length}</span>
             </Badge>
           ))}
@@ -164,7 +165,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
       }
       return (
         <Fragment key={name}>
-          <h3 className="mt-6 mb-2.5 text-[17px] font-semibold"><a href={catHref(group, name)} className="hover:underline">{name}</a> <small className="font-normal text-muted-foreground">{a.length}</small></h3>
+          <h3 className="mt-6 mb-2.5 text-[17px] font-semibold"><Link to={catHref(group, name)} className="hover:underline">{name}</Link> <small className="font-normal text-muted-foreground">{a.length}</small></h3>
           {grid(a)}
         </Fragment>
       );

@@ -5,7 +5,8 @@ import { ListView } from './components/ListView';
 import { useList } from './list';
 import { ShopBadge } from './components/Card';
 import { ITEMS, MATCH_OF, META, SHOPS, byRank, cheaper, fmt, fmtDate, type Item } from './data';
-import { catHref, parseHash, useHash, useMedia } from './route';
+import { Link } from 'react-router';
+import { ALL, catHref, useMedia, useRoute } from './route';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -44,7 +45,7 @@ function Updated({ onDrops }: { onDrops: () => void }) {
     <p className="-mt-3 mb-5 text-sm text-white/70 [&_b]:font-semibold [&_b]:text-white">
       Цены и наличие на <b>{fmtDate(META.updated)}</b>, обновляются каждый день
       {stale.length > 0 && <>; {stale.map(s => `${s.name} — на ${fmtDate(s.updated!)}`).join(', ')}</>}
-      {drops > 0 && <>. Подешевело с прошлой проверки: <a href="#all" onClick={onDrops} className="text-white underline">{drops}</a></>}
+      {drops > 0 && <>. Подешевело с прошлой проверки: <Link to={ALL} onClick={onDrops} className="text-white underline">{drops}</Link></>}
       .
     </p>
   );
@@ -59,19 +60,18 @@ function Bars({ list }: { list: Item[] }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-x-8 gap-y-1">
       {[...counts.keys()].sort(byRank).map(k => (
-        <a key={k} href={catHref(k)} className="group/bar grid min-h-7 grid-cols-[minmax(0,11em)_1fr_3.2em] items-center gap-2.5 rounded text-sm text-white/80 outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <Link key={k} to={catHref(k)} className="group/bar grid min-h-7 grid-cols-[minmax(0,11em)_1fr_3.2em] items-center gap-2.5 rounded text-sm text-white/80 outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <span className="truncate group-hover/bar:text-white group-hover/bar:underline">{k}</span>
           <i className="block h-2 rounded-full bg-gradient-to-r from-primary to-[oklch(0.72_0.18_45)] opacity-85 transition-opacity group-hover/bar:opacity-100" style={{ width: `${((counts.get(k) ?? 0) / max) * 100}%` }} />
           <em className="text-right not-italic text-white tabular-nums">{counts.get(k)}</em>
-        </a>
+        </Link>
       ))}
     </div>
   );
 }
 
 export function App() {
-  const { hash, nav, replace } = useHash();
-  const route = parseHash(hash);
+  const { route, nav, replace } = useRoute();
   const compare = route.view === 'compare';
   const listView = route.view === 'list';
   const away = compare || listView;
@@ -87,7 +87,7 @@ export function App() {
   const [drops, setDrops] = useState(false);
   const [sort, setSort] = useState<Sort>('n');
   const toolsRef = useRef<HTMLDivElement>(null);
-  const shelf = useRef({ group: null as string | null, sub: null as string | null, nav: 0, compared: false });
+  const shelf = useRef({ group: null as string | null, sub: null as string | null, nav: '', compared: false });
   if (route.view === 'catalog') shelf.current = { ...shelf.current, group: route.group, sub: route.sub, nav };
   else if (compare) shelf.current.compared = true;
   const cat = shelf.current;
@@ -95,7 +95,7 @@ export function App() {
   useEffect(() => {
     const t = setTimeout(() => {
       const s = q.trim().toLowerCase();
-      if (s && route.view === 'catalog' && route.group !== '') replace('#all');
+      if (s && route.view === 'catalog' && route.group !== '') replace(ALL);
       setQuery(s);
     }, 200);
     return () => clearTimeout(t);
@@ -120,8 +120,8 @@ export function App() {
   );
 
   const tab = (href: string, cur: boolean, label: React.ReactNode) => (
-    <a
-      href={href}
+    <Link
+      to={href}
       aria-current={cur ? 'page' : undefined}
       className={cn(
         'inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-[15px] text-white/80 backdrop-blur transition-colors hover:border-white/35 hover:text-white',
@@ -129,7 +129,7 @@ export function App() {
       )}
     >
       {label}
-    </a>
+    </Link>
   );
 
   return (
@@ -138,9 +138,9 @@ export function App() {
         <div className="mx-auto max-w-[1240px] px-5">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
           <nav className="flex flex-wrap gap-1.5">
-            {tab('#', !away, 'Каталог')}
-            {tab('#compare', compare, 'Сравнение цен')}
-            {tab('#list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
+            {tab('/', !away, 'Каталог')}
+            {tab('/compare', compare, 'Сравнение цен')}
+            {tab('/list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
           </nav>
           <ThemeSwitch />
           </div>

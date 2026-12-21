@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import { fmt } from '../data';
-import { catHref } from '../route';
+import { Link } from 'react-router';
+import { ALL, catHref } from '../route';
 
 export type TreeGroup = { name: string; total: number; subs: [string, number][] };
 
@@ -30,9 +31,9 @@ export function Tree({ groups, total, group, sub, open, onToggle, onAll }: Props
         <Button variant="outline" size="sm" className="flex-1" onClick={() => onAll(true)}>Раскрыть все</Button>
         <Button variant="outline" size="sm" className="flex-1" onClick={() => onAll(false)}>Свернуть все</Button>
       </div>
-      <a href="#all" className={cn(link, 'font-semibold', group === '' && on)}>
+      <Link to={ALL} className={cn(link, 'font-semibold', group === '' && on)}>
         Все категории<Count n={total} active={group === ''} />
-      </a>
+      </Link>
       {groups.map(g => {
         const cur = g.name === group;
         const active = cur && !sub;
@@ -45,13 +46,13 @@ export function Tree({ groups, total, group, sub, open, onToggle, onAll }: Props
               >
                 <ChevronRightIcon className="transition-transform group-data-panel-open/tr:rotate-90" />
               </CollapsibleTrigger>
-              <a
-                href={catHref(g.name)}
+              <Link
+                to={catHref(g.name)}
                 className={cn(link, 'flex-1 font-semibold', active ? on : cur && 'text-primary')}
                 aria-current={cur || undefined}
               >
                 {g.name}<Count n={g.total} active={active} />
-              </a>
+              </Link>
             </div>
             <CollapsibleContent>
               <ul className="my-0.5 mb-2 ml-4 border-l-2 pl-2">
@@ -59,9 +60,9 @@ export function Tree({ groups, total, group, sub, open, onToggle, onAll }: Props
                   const a = cur && sub === name;
                   return (
                     <li key={name}>
-                      <a href={catHref(g.name, name)} className={cn(link, 'min-h-8 text-[13px]', a && on)}>
+                      <Link to={catHref(g.name, name)} className={cn(link, 'min-h-8 text-[13px]', a && on)}>
                         {name}<Count n={n} active={a} />
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}

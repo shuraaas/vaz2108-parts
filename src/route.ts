@@ -1,9 +1,53 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { ITEMS } from './data';
 
 export type Route =
   | { view: 'compare' }
   | { view: 'list'; share: string | null }
   | { view: 'catalog'; group: string | null; sub: string | null };
+
+const TR: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch',
+  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+export const slugify = (s: string) =>
+  s.toLowerCase().replace(/[а-яё]/g, c => TR[c] ?? '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+
+function uniqueSlugs(names: Iterable<string>) {
+  const toSlug = new Map<string, string>(), toName = new Map<string, string>();
+  for (const n of names) {
+    const base = slugify(n);
+    let s = base;
+    for (let k = 2; toName.has(s); k++) s = `${base}-${k}`;
+    toSlug.set(n, s);
+    toName.set(s, n);
+  }
+  return { toSlug, toName };
+}
+
+const subNames = new Map<string, Set<string>>();
+for (const x of ITEMS) (subNames.get(x.group) ?? subNames.set(x.group, new Set()).get(x.group)!).add(x.sub);
+const GROUPS = uniqueSlugs([...subNames.keys()].sort());
+const SUBS = new Map([...subNames].map(([g, s]) => [g, uniqueSlugs([...s].sort())]));
+
+export const ALL = '/catalog';
+
+export const catHref = (group: string, sub?: string) =>
+  `${ALL}/${GROUPS.toSlug.get(group) ?? slugify(group)}` + (sub ? `/${SUBS.get(group)?.toSlug.get(sub) ?? slugify(sub)}` : '');
+
+export function parsePath(pathname: string, search: string): Route {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts[0] === 'compare') return { view: 'compare' };
+  if (parts[0] === 'list') return { view: 'list', share: new URLSearchParams(search).get('share') };
+  if (parts[0] !== 'catalog') return { view: 'catalog', group: null, sub: null };
+  if (!parts[1]) return { view: 'catalog', group: '', sub: null };
+  const group = GROUPS.toName.get(parts[1]);
+  if (!group) return { view: 'catalog', group: '', sub: null };
+  return { view: 'catalog', group, sub: (parts[2] && SUBS.get(group)?.toName.get(parts[2])) || null };
+}
 
 const decode = (s: string) => {
   try {
@@ -13,37 +57,26 @@ const decode = (s: string) => {
   }
 };
 
-export function parseHash(hash: string): Route {
-  if (hash === '#compare') return { view: 'compare' };
-  if (hash === '#list') return { view: 'list', share: null };
-  if (hash.startsWith('#list=')) return { view: 'list', share: hash.slice(6) };
+export function legacyPath(hash: string): string | null {
+  if (hash === '#compare') return '/compare';
+  if (hash === '#list') return '/list';
+  if (hash.startsWith('#list=')) return '/list?share=' + hash.slice(6);
+  if (hash === '#all') return ALL;
   if (hash.startsWith('#cat=')) {
     const [group, sub] = hash.slice(5).split('/').map(decode);
-    return { view: 'catalog', group, sub: sub || null };
+    return catHref(group, sub || undefined);
   }
-  if (hash === '#all') return { view: 'catalog', group: '', sub: null };
-  return { view: 'catalog', group: null, sub: null };
+  return null;
 }
 
-export const catHref = (group: string, sub?: string) =>
-  '#cat=' + encodeURIComponent(group) + (sub ? '/' + encodeURIComponent(sub) : '');
-
-export function useHash() {
-  const [hash, setHash] = useState(location.hash);
-  const [nav, setNav] = useState(0);
-  useEffect(() => {
-    const on = () => {
-      setHash(location.hash);
-      setNav(n => n + 1);
-    };
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
-  }, []);
-  const replace = (h: string) => {
-    history.replaceState(null, '', h);
-    setHash(h);
+export function useRoute() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return {
+    route: parsePath(location.pathname, location.search),
+    nav: location.key,
+    replace: (to: string) => navigate(to, { replace: true }),
   };
-  return { hash, nav, replace };
 }
 
 export function useMedia(query: string) {
