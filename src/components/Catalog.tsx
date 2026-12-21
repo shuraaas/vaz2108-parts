@@ -54,7 +54,7 @@ const count = (subs: Map<string, Item[]> | undefined) => {
 };
 
 const H2 = ({ children, n }: { children: ReactNode; n?: number }) => (
-  <h2 className="mb-3 font-heading text-3xl font-bold tracking-tight">
+  <h2 className="mb-3 font-heading text-2xl font-semibold md:text-[28px]">
     {children}
     {n !== undefined && <small className="ml-2 text-base font-medium text-muted-foreground">{fmt(n)}</small>}
   </h2>
@@ -126,7 +126,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
       }
       return (
         <section key={k} className="group/sec">
-          <h3 className="mt-7 mb-3 border-t-[3px] border-primary pt-2.5 text-xl font-semibold group-first/sec:mt-2"><a href={catHref(k)} className="hover:underline">{k}</a> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
+          <h3 className="mt-7 mb-3 border-t-[3px] border-primary pt-2.5 font-heading text-lg font-semibold group-first/sec:mt-2"><a href={catHref(k)} className="hover:underline">{k}</a> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
           {grid(subsOf(s).flatMap(e => e[1]))}
         </section>
       );
@@ -150,7 +150,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
         <H2 n={count(subs)}>{group}</H2>
         <nav className="mb-2 flex flex-wrap gap-1.5">
           {entries.map(([name, a]) => (
-            <Badge key={name} variant="outline" className="h-8 px-3 text-[13px] hover:border-primary" render={<a href={catHref(group, name)} />}>
+            <Badge key={name} variant="outline" className="h-8 px-3 text-[13px] transition-colors hover:border-primary/60 hover:bg-accent" render={<a href={catHref(group, name)} />}>
               {name} <span className="text-muted-foreground">{a.length}</span>
             </Badge>
           ))}
@@ -173,7 +173,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
 
   return (
     <div className="mx-auto grid max-w-[1240px] items-start gap-3 px-5 pt-4 pb-16 min-[901px]:grid-cols-[300px_minmax(0,1fr)] min-[901px]:gap-6" id="cat" ref={catRef} hidden={hidden}>
-      <aside className="rounded-xl bg-card ring-1 ring-foreground/10 min-[901px]:sticky min-[901px]:top-[calc(var(--th,72px)+12px)] min-[901px]:max-h-[calc(100vh-var(--th,72px)-24px)] min-[901px]:overflow-auto min-[901px]:overscroll-contain min-[901px]:p-2">
+      <aside className="rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 min-[901px]:sticky min-[901px]:top-[calc(var(--th,72px)+12px)] min-[901px]:max-h-[calc(100vh-var(--th,72px)-24px)] min-[901px]:overflow-auto min-[901px]:overscroll-contain min-[901px]:p-2">
         <Collapsible open={sideOpen} onOpenChange={setSideOpen}>
           <CollapsibleTrigger className="group/side flex min-h-12 w-full items-center justify-between px-3.5 font-semibold min-[901px]:hidden">
             Категории: {sub || group || 'все'}

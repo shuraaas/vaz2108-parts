@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { ThemeSwitch } from './theme';
 
 const SORTS: Record<Sort, string> = { n: 'По названию', p: 'Сначала дешёвые', pd: 'Сначала дорогие', drop: 'Сильнее подешевело' };
 const SHOP_LIST: [string, string][] = [['all', 'Все магазины'], ...SHOPS.map((s, i) => [String(i), s] as [string, string])];
@@ -60,7 +61,7 @@ function Bars({ list }: { list: Item[] }) {
       {[...counts.keys()].sort(byRank).map(k => (
         <a key={k} href={catHref(k)} className="group/bar grid min-h-7 grid-cols-[minmax(0,11em)_1fr_3.2em] items-center gap-2.5 rounded text-sm text-white/80 outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <span className="truncate group-hover/bar:text-white group-hover/bar:underline">{k}</span>
-          <i className="block h-2.5 rounded-sm bg-primary" style={{ width: `${((counts.get(k) ?? 0) / max) * 100}%` }} />
+          <i className="block h-2 rounded-full bg-gradient-to-r from-primary to-[oklch(0.72_0.18_45)] opacity-85 transition-opacity group-hover/bar:opacity-100" style={{ width: `${((counts.get(k) ?? 0) / max) * 100}%` }} />
           <em className="text-right not-italic text-white tabular-nums">{counts.get(k)}</em>
         </a>
       ))}
@@ -123,8 +124,8 @@ export function App() {
       href={href}
       aria-current={cur ? 'page' : undefined}
       className={cn(
-        'inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 text-[15px] text-white/85 hover:border-white/50',
-        cur && 'border-primary bg-primary text-primary-foreground hover:border-primary',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 text-[15px] text-white/80 backdrop-blur transition-colors hover:border-white/35 hover:text-white',
+        cur && 'border-primary bg-primary text-primary-foreground shadow-[0_4px_20px_-4px] shadow-primary/60 hover:border-primary',
       )}
     >
       {label}
@@ -133,15 +134,20 @@ export function App() {
 
   return (
     <>
-      <header className="no-print bg-band pt-9 pb-7 text-white">
+      <header className="hero no-print pt-8 pb-8 text-white">
         <div className="mx-auto max-w-[1240px] px-5">
-          <nav className="-mt-3 mb-5 flex flex-wrap gap-1.5">
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+          <nav className="flex flex-wrap gap-1.5">
             {tab('#', !away, 'Каталог')}
             {tab('#compare', compare, 'Сравнение цен')}
             {tab('#list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
           </nav>
-          <h1 className="mb-2.5 font-heading text-[clamp(32px,5vw,50px)] leading-none font-bold tracking-tight">
-            {fmt(ITEMS.length)} товаров для <span className="text-primary">ВАЗ 2108</span>
+          <ThemeSwitch />
+          </div>
+          <p className="mb-3 text-xs font-medium tracking-[0.2em] text-white/50 uppercase">Каталог запчастей · Челябинск</p>
+          <h1 className="mb-4 font-heading text-[clamp(28px,4.6vw,48px)] leading-[1.05] font-bold">
+            {fmt(ITEMS.length)} товаров для{' '}
+            <span className="bg-gradient-to-r from-primary to-[oklch(0.78_0.16_60)] bg-clip-text text-transparent">ВАЗ 2108</span>
           </h1>
           <p className="mb-6 max-w-[70ch] text-white/70">
             Собраны из шести магазинов: <Ext i={0} />, <Ext i={1} />, <Ext i={2} />, <Ext i={3} />, <Ext i={4} /> (у него
@@ -155,7 +161,7 @@ export function App() {
           {!away && <Bars list={list} />}
         </div>
       </header>
-      <div className="no-print sticky top-0 z-10 border-b bg-background/95 backdrop-blur" ref={toolsRef} id="tools" hidden={away}>
+      <div className="no-print sticky top-0 z-10 border-b bg-background/80 shadow-[0_8px_24px_-18px_rgb(0_0_0/0.5)] backdrop-blur-md backdrop-saturate-150" ref={toolsRef} id="tools" hidden={away}>
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
           <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск: амортизатор, ШРУС, фара…" aria-label="Поиск по названию" className="h-10 flex-[1_1_240px] text-base md:text-base" />
           <Select items={SHOP_ITEMS} value={shop === '' ? 'all' : shop} onValueChange={v => setShop(!v || v === 'all' ? '' : String(v))}>

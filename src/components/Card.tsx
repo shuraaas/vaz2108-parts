@@ -17,7 +17,7 @@ export const ShopBadge = ({ shop, className }: { shop: number; className?: strin
 
 function Photo({ item }: { item: Item }) {
   if (item.sheet < 0) {
-    return <div className="mx-auto grid size-32 place-items-center rounded-md bg-muted text-xs text-muted-foreground">нет фото</div>;
+    return <div className="mx-auto grid size-32 place-items-center rounded-md text-xs text-muted-foreground">нет фото</div>;
   }
   return (
     <div
@@ -98,10 +98,10 @@ export function AddButton({ item }: { item: Item }) {
 export const Card = memo(function Card({ item }: { item: Item }) {
   const group = MATCH_OF.get(item.i);
   return (
-    <UiCard size="sm" className={cn('px-(--card-spacing) transition-shadow hover:ring-primary', group && 'ring-good/50')}>
+    <UiCard size="sm" className={cn('px-(--card-spacing) shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-primary/50', group && 'ring-good/40')}>
       <a className="group/link flex flex-1 flex-col gap-2" href={item.url} target="_blank" rel="noopener">
         <ShopBadge shop={item.shop} />
-        <Photo item={item} />
+        <div className="rounded-lg bg-photo p-2"><Photo item={item} /></div>
         <span className="flex-1 leading-snug group-hover/link:underline">{item.name}</span>
       </a>
       {group ? (
@@ -112,7 +112,7 @@ export const Card = memo(function Card({ item }: { item: Item }) {
       ) : (
         <div className="flex flex-wrap items-baseline justify-between gap-1.5">
           <a href={item.url} target="_blank" rel="noopener" className="hover:underline">
-            <b className="text-base tabular-nums">{item.price ? `${fmt(item.price)} ₽` : 'цена по запросу'}</b>
+            <b className="font-heading text-[15px] font-semibold tabular-nums">{item.price ? `${fmt(item.price)} ₽` : 'цена по запросу'}</b>
           </a>
           <Delta item={item} />
           <Tag item={item} />

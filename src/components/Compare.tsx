@@ -55,7 +55,7 @@ export function Compare({ hidden }: { hidden: boolean }) {
 
   return (
     <section className="mx-auto max-w-[1240px] px-5 pt-7 pb-16" hidden={hidden}>
-      <h2 className="mb-1.5 font-heading text-3xl font-bold tracking-tight">Одинаковые товары: где дешевле</h2>
+      <h2 className="mb-1.5 font-heading text-2xl font-semibold md:text-[28px]">Одинаковые товары: где дешевле</h2>
       <p className="mb-5 max-w-[75ch] text-muted-foreground">
         Нашлось {rows.length} {plural(rows.length, 'товар', 'товара', 'товаров')}, которые продаются сразу в нескольких
         магазинах: та же деталь, тот же производитель, тот же вариант. Совпадения найдены по названиям и артикулам, поэтому

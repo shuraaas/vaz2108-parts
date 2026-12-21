@@ -20,7 +20,7 @@ function cheaperTwin(x: Item): Item | null {
 }
 
 const H2 = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <h2 className={cn('mb-2.5 font-heading text-3xl font-bold tracking-tight', className)}>{children}</h2>
+  <h2 className={cn('mb-2.5 font-heading text-2xl font-semibold md:text-[28px]', className)}>{children}</h2>
 );
 
 function KitCard({ kit }: { kit: Kit }) {
