@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Catalog, type Sort } from './components/Catalog';
 import { Compare } from './components/Compare';
 import { ListView } from './components/ListView';
+import { ScrollTop } from './components/ScrollTop';
 import { useList } from './list';
 import { ShopBadge } from './components/Card';
 import { ITEMS, MATCH_OF, META, SHOPS, byRank, cheaper, fmt, fmtDate, type Item } from './data';
@@ -193,6 +194,7 @@ export function App() {
           универсальные аксессуары) сюда не попали.
         </div>
       </footer>
+      <ScrollTop />
     </>
   );
 }
