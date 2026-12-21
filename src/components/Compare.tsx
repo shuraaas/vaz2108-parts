@@ -82,7 +82,7 @@ export function Compare({ hidden }: { hidden: boolean }) {
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
         <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Найти в сравнении" aria-label="Поиск в сравнении" className="h-10 max-w-sm flex-1 basis-60" />
         <Select items={SORTS} value={sort} onValueChange={v => v && setSort(v as Sort)}>
-          <SelectTrigger className="h-10" aria-label="Сортировка сравнения"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="data-[size=default]:h-10" aria-label="Сортировка сравнения"><SelectValue /></SelectTrigger>
           <SelectContent>
             {Object.entries(SORTS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
           </SelectContent>

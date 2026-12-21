@@ -165,7 +165,7 @@ export function App() {
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
           <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск: амортизатор, ШРУС, фара…" aria-label="Поиск по названию" className="h-10 flex-[1_1_240px] text-base md:text-base" />
           <Select items={SHOP_ITEMS} value={shop === '' ? 'all' : shop} onValueChange={v => setShop(!v || v === 'all' ? '' : String(v))}>
-            <SelectTrigger className="h-10" aria-label="Магазин"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="data-[size=default]:h-10" aria-label="Магазин"><SelectValue /></SelectTrigger>
             <SelectContent>
               {SHOP_LIST.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
@@ -174,7 +174,7 @@ export function App() {
           <Check checked={drops} onChange={setDrops}>Подешевело</Check>
           <Check checked={related} onChange={setRelated}>Родственные модели (2109, 21099, 2113–2115)</Check>
           <Select items={SORTS} value={sort} onValueChange={v => v && setSort(v as Sort)}>
-            <SelectTrigger className="h-10" aria-label="Сортировка"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="data-[size=default]:h-10" aria-label="Сортировка"><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(SORTS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
