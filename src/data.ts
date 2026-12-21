@@ -33,7 +33,7 @@ export const BY_ID = new Map(ITEMS.map(x => [x.id, x]));
 
 export const META = catalog.meta as Meta;
 
-export const HISTORY = catalog.hist as Record<string, [string, number][]>;
+export const HISTORY = catalog.hist as unknown as Record<string, [string, number][]>;
 
 export const fmtDate = (d: string) => d.split('-').reverse().join('.');
 
