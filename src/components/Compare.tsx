@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { ITEMS, MATCHES, SHOPS, SHOP_COLORS, fmt, plural, rank, type Item } from '../data';
 import { ShopBadge } from './Card';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+
+const SORTS = { d: 'Самая большая разница, ₽', pc: 'Самая большая разница, %', g: 'По узлам', n: 'По названию' };
 
 type Row = { key: number; by: (Item | null)[]; min: number; diff: number; pct: number; name: string; group: string };
 type Sort = 'd' | 'pc' | 'g' | 'n';
@@ -47,66 +54,68 @@ export function Compare({ hidden }: { hidden: boolean }) {
   }, [rows, q, sort]);
 
   return (
-    <section className="w" id="cmpv" hidden={hidden}>
-      <h2>Одинаковые товары: где дешевле</h2>
-      <p className="sub">
+    <section className="mx-auto max-w-[1240px] px-5 pt-7 pb-16" hidden={hidden}>
+      <h2 className="mb-1.5 font-heading text-3xl font-bold tracking-tight">Одинаковые товары: где дешевле</h2>
+      <p className="mb-5 max-w-[75ch] text-muted-foreground">
         Нашлось {rows.length} {plural(rows.length, 'товар', 'товара', 'товаров')}, которые продаются сразу в нескольких
-        магазинах: та же деталь, тот же производитель, тот же вариант. Совпадения найдены по названиям, поэтому перед
-        покупкой сверьте артикул на странице товара. В среднем самый дорогой магазин просит на {stats.avg}% больше самого
-        дешёвого.
+        магазинах: та же деталь, тот же производитель, тот же вариант. Совпадения найдены по названиям и артикулам, поэтому
+        перед покупкой сверьте артикул на странице товара. В среднем самый дорогой магазин просит на {stats.avg}% больше
+        самого дешёвого.
       </p>
-      <div className="wins">
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3">
         {SHOPS.map((_, i) => {
           const w = stats.wins[i], n = stats.seen[i];
           return (
-            <div className="win" key={i}>
+            <Card key={i} size="sm" className="px-(--card-spacing)">
               <ShopBadge shop={i} />
-              <b>{w}</b>
-              <span>
+              <b className="font-heading text-4xl leading-none">{w}</b>
+              <span className="text-xs text-muted-foreground">
                 {plural(w, 'раз', 'раза', 'раз')} дешевле всех из {n} {plural(n, 'совпадения', 'совпадений', 'совпадений')}
               </span>
-              <i><em style={{ width: `${n ? (w / n) * 100 : 0}%`, background: SHOP_COLORS[i] }} /></i>
-            </div>
+              <i className="block h-1.5 rounded-full bg-muted">
+                <em className="block h-full rounded-full" style={{ width: `${n ? (w / n) * 100 : 0}%`, background: SHOP_COLORS[i] }} />
+              </i>
+            </Card>
           );
         })}
       </div>
-      <div className="ctl">
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Найти в сравнении" aria-label="Поиск в сравнении" />
-        <select value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Сортировка сравнения">
-          <option value="d">Самая большая разница, ₽</option>
-          <option value="pc">Самая большая разница, %</option>
-          <option value="g">По узлам</option>
-          <option value="n">По названию</option>
-        </select>
+      <div className="mb-3 flex flex-wrap items-center gap-2.5">
+        <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Найти в сравнении" aria-label="Поиск в сравнении" className="h-10 max-w-sm flex-1 basis-60" />
+        <Select items={SORTS} value={sort} onValueChange={v => v && setSort(v as Sort)}>
+          <SelectTrigger className="h-10" aria-label="Сортировка сравнения"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {Object.entries(SORTS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Товар</th>
-              {SHOPS.map(s => <th key={s}>{s}</th>)}
-              <th>Разница</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Товар</TableHead>
+              {SHOPS.map(s => <TableHead key={s}>{s}</TableHead>)}
+              <TableHead>Разница</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {shown.length ? shown.map(r => (
-              <tr key={r.key}>
-                <td className="nm">{r.name}<small>{r.group}</small></td>
+              <TableRow key={r.key}>
+                <TableCell className="min-w-64 whitespace-normal">{r.name}<small className="block text-xs text-muted-foreground">{r.group}</small></TableCell>
                 {r.by.map((x, s) => x ? (
-                  <td key={s} className={x.price === r.min ? 'pr best' : 'pr'}>
-                    <a href={x.url} target="_blank" rel="noopener" title={x.name}>{fmt(x.price)} ₽</a>
-                    {!x.buy && <> <span className="na">нет</span></>}
-                  </td>
+                  <TableCell key={s} className={cn('tabular-nums', x.price === r.min && 'bg-good-bg font-semibold text-good')}>
+                    <a href={x.url} target="_blank" rel="noopener" title={x.name} className="hover:underline">{fmt(x.price)} ₽</a>
+                    {!x.buy && <span className="ml-1 text-xs text-muted-foreground">нет</span>}
+                  </TableCell>
                 ) : (
-                  <td key={s} className="pr na">—</td>
+                  <TableCell key={s} className="text-muted-foreground">—</TableCell>
                 ))}
-                <td className="dif"><b>{fmt(r.diff)} ₽</b> · {r.pct}%</td>
-              </tr>
+                <TableCell className="tabular-nums"><b>{fmt(r.diff)} ₽</b> · {r.pct}%</TableCell>
+              </TableRow>
             )) : (
-              <tr><td colSpan={SHOPS.length + 2}>Ничего не нашлось.</td></tr>
+              <TableRow><TableCell colSpan={SHOPS.length + 2}>Ничего не нашлось.</TableCell></TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   );

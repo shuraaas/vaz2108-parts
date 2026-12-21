@@ -12,18 +12,32 @@ export type Item = {
   sheet: number;
   cell: number;
   shop: number;
+  prev: number;
+  id: string;
 };
 
-type Row = [string, number, number, string, string, string, number, number, number, number];
+export type Meta = { updated: string; shops: { name: string; updated?: string; error?: string; count?: number }[] };
+
+type Row = [string, number, number, string, string, string, number, number, number, number, number, string];
 
 export const SHOPS = ['База Ваза', 'Динамика 74', 'Планета Авто', 'Интерком-Л', 'Автошоп 74', 'CS20'];
 export const SHOP_COLORS = ['#c8102e', '#1f6f43', '#1f4fbf', '#7a3db8', '#b35c00', '#0e7c86'];
 
 const ORDER = ['Двигатель', 'Система подачи топлива', 'Система охлаждения', 'Выхлопная система', 'Коробка передач', 'Трансмиссия', 'Ходовая часть', 'Рулевое управление', 'Тормозная система', 'Электрика', 'Фильтры', 'Кузов', 'ВАЗ кузовные детали окрашенные', 'Бамперы окрашенные', 'Оптика и лампы', 'Салон', 'Отопитель и омыватель', 'Мелкие детали и метизы', 'Диски и колёса', 'Аксессуары', 'Инструмент', 'Автохимия и масла', 'Г.А.З. запчасти', 'Прочее'];
 
-export const ITEMS: Item[] = (catalog.items as Row[]).map(([name, price, buy, url, group, sub, m, sheet, cell, shop], i) => ({
-  i, name, price, buy: buy === 1, url, group, sub, related: m === 2, sheet, cell, shop,
+export const ITEMS: Item[] = (catalog.items as Row[]).map(([name, price, buy, url, group, sub, m, sheet, cell, shop, prev, id], i) => ({
+  i, name, price, buy: buy === 1, url, group, sub, related: m === 2, sheet, cell, shop, prev: prev ?? 0, id,
 }));
+
+export const BY_ID = new Map(ITEMS.map(x => [x.id, x]));
+
+export const META = catalog.meta as Meta;
+
+export const HISTORY = catalog.hist as Record<string, [string, number][]>;
+
+export const fmtDate = (d: string) => d.split('-').reverse().join('.');
+
+export const cheaper = (x: Item) => x.prev > 0 && x.price < x.prev;
 
 export const MATCHES: number[][] = catalog.cmp;
 

@@ -1,3 +1,7 @@
+import { ChevronRightIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 import { fmt } from '../data';
 import { catHref } from '../route';
 
@@ -13,52 +17,57 @@ type Props = {
   onAll: (open: boolean) => void;
 };
 
-const Chevron = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+const link = 'flex min-h-9 items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-tight hover:bg-muted';
+const on = 'bg-primary text-primary-foreground hover:bg-primary/90';
+const Count = ({ n, active }: { n: number; active?: boolean }) => (
+  <em className={cn('flex-none text-xs not-italic tabular-nums', active ? 'text-primary-foreground' : 'text-muted-foreground')}>{fmt(n)}</em>
 );
 
 export function Tree({ groups, total, group, sub, open, onToggle, onAll }: Props) {
   return (
-    <nav id="tree" aria-label="Категории и подкатегории">
-      <div className="tall">
-        <button type="button" onClick={() => onAll(true)}>Раскрыть все</button>
-        <button type="button" onClick={() => onAll(false)}>Свернуть все</button>
+    <nav aria-label="Категории и подкатегории" className="grid gap-0.5">
+      <div className="flex gap-1.5 px-1 pb-2">
+        <Button variant="outline" size="sm" className="flex-1" onClick={() => onAll(true)}>Раскрыть все</Button>
+        <Button variant="outline" size="sm" className="flex-1" onClick={() => onAll(false)}>Свернуть все</Button>
       </div>
-      <a href="#all" className={group === '' ? 'on' : ''}>
-        Все категории<em>{fmt(total)}</em>
+      <a href="#all" className={cn(link, 'font-semibold', group === '' && on)}>
+        Все категории<Count n={total} active={group === ''} />
       </a>
-      {groups.map((g, i) => {
+      {groups.map(g => {
         const cur = g.name === group;
-        const op = open.has(g.name);
+        const active = cur && !sub;
         return (
-          <div key={g.name} className={['tg', op && 'open', cur && 'cur'].filter(Boolean).join(' ')}>
-            <div className="th">
-              <button
-                type="button"
-                className="tb"
-                aria-expanded={op}
-                aria-controls={`tu${i}`}
-                aria-label={`${op ? 'Свернуть' : 'Раскрыть'} ${g.name}`}
-                onClick={() => onToggle(g.name)}
+          <Collapsible key={g.name} open={open.has(g.name)} onOpenChange={() => onToggle(g.name)}>
+            <div className="flex items-center gap-0.5">
+              <CollapsibleTrigger
+                render={<Button variant="ghost" size="icon" className="group/tr text-muted-foreground" />}
+                aria-label={`${open.has(g.name) ? 'Свернуть' : 'Раскрыть'} ${g.name}`}
               >
-                <Chevron />
-              </button>
-              <a href={catHref(g.name)} className={cur && !sub ? 'on' : ''} aria-current={cur || undefined}>
-                {g.name}<em>{fmt(g.total)}</em>
+                <ChevronRightIcon className="transition-transform group-data-panel-open/tr:rotate-90" />
+              </CollapsibleTrigger>
+              <a
+                href={catHref(g.name)}
+                className={cn(link, 'flex-1 font-semibold', active ? on : cur && 'text-primary')}
+                aria-current={cur || undefined}
+              >
+                {g.name}<Count n={g.total} active={active} />
               </a>
             </div>
-            <ul id={`tu${i}`}>
-              {g.subs.map(([name, n]) => (
-                <li key={name}>
-                  <a href={catHref(g.name, name)} className={cur && sub === name ? 'on' : ''}>
-                    {name}<em>{n}</em>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+            <CollapsibleContent>
+              <ul className="my-0.5 mb-2 ml-4 border-l-2 pl-2">
+                {g.subs.map(([name, n]) => {
+                  const a = cur && sub === name;
+                  return (
+                    <li key={name}>
+                      <a href={catHref(g.name, name)} className={cn(link, 'min-h-8 text-[13px]', a && on)}>
+                        {name}<Count n={n} active={a} />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CollapsibleContent>
+          </Collapsible>
         );
       })}
     </nav>

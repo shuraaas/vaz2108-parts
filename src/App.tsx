@@ -1,9 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Catalog, type Sort } from './components/Catalog';
 import { Compare } from './components/Compare';
+import { ListView } from './components/ListView';
+import { useList } from './list';
 import { ShopBadge } from './components/Card';
-import { ITEMS, MATCH_OF, SHOPS, byRank, fmt, type Item } from './data';
+import { ITEMS, MATCH_OF, META, SHOPS, byRank, cheaper, fmt, fmtDate, type Item } from './data';
 import { catHref, parseHash, useHash, useMedia } from './route';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+
+const SORTS: Record<Sort, string> = { n: 'По названию', p: 'Сначала дешёвые', pd: 'Сначала дорогие', drop: 'Сильнее подешевело' };
+const SHOP_LIST: [string, string][] = [['all', 'Все магазины'], ...SHOPS.map((s, i) => [String(i), s] as [string, string])];
+const SHOP_ITEMS = Object.fromEntries(SHOP_LIST);
+
+function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  return (
+    <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+      <Checkbox checked={checked} onCheckedChange={v => onChange(!!v)} />
+      {children}
+    </label>
+  );
+}
 
 const SHOP_COUNTS = SHOPS.map((_, i) => ITEMS.filter(x => x.shop === i).length);
 
@@ -16,20 +36,33 @@ const SHOP_LINKS: [string, string][] = [
   ['CS20', 'https://cs20.ru/'],
 ];
 
-const Ext = ({ i }: { i: number }) => <a href={SHOP_LINKS[i][1]}>{SHOP_LINKS[i][0]}</a>;
+function Updated({ onDrops }: { onDrops: () => void }) {
+  const stale = META.shops.filter(s => s.updated && s.updated !== META.updated);
+  const drops = ITEMS.filter(cheaper).length;
+  return (
+    <p className="-mt-3 mb-5 text-sm text-white/70 [&_b]:font-semibold [&_b]:text-white">
+      Цены и наличие на <b>{fmtDate(META.updated)}</b>, обновляются каждый день
+      {stale.length > 0 && <>; {stale.map(s => `${s.name} — на ${fmtDate(s.updated!)}`).join(', ')}</>}
+      {drops > 0 && <>. Подешевело с прошлой проверки: <a href="#all" onClick={onDrops} className="text-white underline">{drops}</a></>}
+      .
+    </p>
+  );
+}
+
+const Ext = ({ i }: { i: number }) => <a href={SHOP_LINKS[i][1]} className="text-white underline underline-offset-2">{SHOP_LINKS[i][0]}</a>;
 
 function Bars({ list }: { list: Item[] }) {
   const counts = new Map<string, number>();
   for (const x of list) counts.set(x.group, (counts.get(x.group) ?? 0) + 1);
   const max = Math.max(1, ...counts.values());
   return (
-    <div className="bars">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-x-8 gap-y-1">
       {[...counts.keys()].sort(byRank).map(k => (
-        <button key={k} onClick={() => { location.hash = catHref(k); }}>
-          <span>{k}</span>
-          <i style={{ width: `${((counts.get(k) ?? 0) / max) * 100}%` }} />
-          <em>{counts.get(k)}</em>
-        </button>
+        <a key={k} href={catHref(k)} className="group/bar grid min-h-7 grid-cols-[minmax(0,11em)_1fr_3.2em] items-center gap-2.5 rounded text-sm text-white/80 outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span className="truncate group-hover/bar:text-white group-hover/bar:underline">{k}</span>
+          <i className="block h-2.5 rounded-sm bg-primary" style={{ width: `${((counts.get(k) ?? 0) / max) * 100}%` }} />
+          <em className="text-right not-italic text-white tabular-nums">{counts.get(k)}</em>
+        </a>
       ))}
     </div>
   );
@@ -39,6 +72,10 @@ export function App() {
   const { hash, nav, replace } = useHash();
   const route = parseHash(hash);
   const compare = route.view === 'compare';
+  const listView = route.view === 'list';
+  const away = compare || listView;
+  const { list: basket } = useList();
+  const basketCount = Object.values(basket).reduce((s, q) => s + q, 0);
   const wide = useMedia('(min-width:901px)');
 
   const [q, setQ] = useState('');
@@ -46,11 +83,12 @@ export function App() {
   const [shop, setShop] = useState('');
   const [multi, setMulti] = useState(false);
   const [related, setRelated] = useState(true);
+  const [drops, setDrops] = useState(false);
   const [sort, setSort] = useState<Sort>('n');
   const toolsRef = useRef<HTMLDivElement>(null);
   const shelf = useRef({ group: null as string | null, sub: null as string | null, nav: 0, compared: false });
   if (route.view === 'catalog') shelf.current = { ...shelf.current, group: route.group, sub: route.sub, nav };
-  else shelf.current.compared = true;
+  else if (compare) shelf.current.compared = true;
   const cat = shelf.current;
 
   useEffect(() => {
@@ -75,51 +113,74 @@ export function App() {
       (related || !x.related) &&
       (shop === '' || x.shop === +shop) &&
       (!multi || MATCH_OF.has(x.i)) &&
+      (!drops || cheaper(x)) &&
       (!query || x.name.toLowerCase().includes(query) || x.sub.toLowerCase().includes(query))),
-    [query, shop, multi, related],
+    [query, shop, multi, related, drops],
+  );
+
+  const tab = (href: string, cur: boolean, label: React.ReactNode) => (
+    <a
+      href={href}
+      aria-current={cur ? 'page' : undefined}
+      className={cn(
+        'inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 text-[15px] text-white/85 hover:border-white/50',
+        cur && 'border-primary bg-primary text-primary-foreground hover:border-primary',
+      )}
+    >
+      {label}
+    </a>
   );
 
   return (
     <>
-      <header>
-        <div className="w">
-          <nav className="tabs">
-            <a href="#" aria-current={compare ? undefined : 'page'}>Каталог</a>
-            <a href="#compare" aria-current={compare ? 'page' : undefined}>Сравнение цен</a>
+      <header className="no-print bg-band pt-9 pb-7 text-white">
+        <div className="mx-auto max-w-[1240px] px-5">
+          <nav className="-mt-3 mb-5 flex flex-wrap gap-1.5">
+            {tab('#', !away, 'Каталог')}
+            {tab('#compare', compare, 'Сравнение цен')}
+            {tab('#list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
           </nav>
-          <h1>{fmt(ITEMS.length)} товаров для <b>ВАЗ 2108</b></h1>
-          <p className="lead">
+          <h1 className="mb-2.5 font-heading text-[clamp(32px,5vw,50px)] leading-none font-bold tracking-tight">
+            {fmt(ITEMS.length)} товаров для <span className="text-primary">ВАЗ 2108</span>
+          </h1>
+          <p className="mb-6 max-w-[70ch] text-white/70">
             Собраны из шести магазинов: <Ext i={0} />, <Ext i={1} />, <Ext i={2} />, <Ext i={3} />, <Ext i={4} /> (у него
             только запчасти) и интернет-магазин производителя <Ext i={5} /> (патрубки, пыльники, втулки, коврики и
-            другое). Отбор по названию товара, цены и наличие на 17–18.12.2026. Нажмите на узел, чтобы перейти к нему.
+            другое). Отбор по названию товара. Нажмите на узел, чтобы перейти к нему.
           </p>
-          <div className="shops">
-            {SHOPS.map((s, i) => <span key={s}><ShopBadge shop={i} /><b>{fmt(SHOP_COUNTS[i])}</b></span>)}
+          <Updated onDrops={() => setDrops(true)} />
+          <div className="mb-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/80">
+            {SHOPS.map((s, i) => <span key={s} className="flex items-center gap-1.5"><ShopBadge shop={i} /><b className="text-white tabular-nums">{fmt(SHOP_COUNTS[i])}</b></span>)}
           </div>
-          {!compare && <Bars list={list} />}
+          {!away && <Bars list={list} />}
         </div>
       </header>
-      <div className="tools" id="tools" ref={toolsRef} hidden={compare}>
-        <div className="w">
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск: амортизатор, ШРУС, фара…" aria-label="Поиск по названию" />
-          <select value={shop} onChange={e => setShop(e.target.value)} aria-label="Магазин">
-            <option value="">Все магазины</option>
-            {SHOPS.map((s, i) => <option key={s} value={i}>{s}</option>)}
-          </select>
-          <label><input type="checkbox" checked={multi} onChange={e => setMulti(e.target.checked)} /> Есть в нескольких магазинах</label>
-          <label><input type="checkbox" checked={related} onChange={e => setRelated(e.target.checked)} /> Родственные модели (2109, 21099, 2113–2115)</label>
-          <select value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Сортировка">
-            <option value="n">По названию</option>
-            <option value="p">Сначала дешёвые</option>
-            <option value="pd">Сначала дорогие</option>
-          </select>
-          <span className="cnt">Найдено {fmt(list.length)} из {fmt(ITEMS.length)}</span>
+      <div className="no-print sticky top-0 z-10 border-b bg-background/95 backdrop-blur" ref={toolsRef} id="tools" hidden={away}>
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+          <Input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Поиск: амортизатор, ШРУС, фара…" aria-label="Поиск по названию" className="h-10 flex-[1_1_240px] text-base md:text-base" />
+          <Select items={SHOP_ITEMS} value={shop === '' ? 'all' : shop} onValueChange={v => setShop(!v || v === 'all' ? '' : String(v))}>
+            <SelectTrigger className="h-10" aria-label="Магазин"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {SHOP_LIST.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Check checked={multi} onChange={setMulti}>Есть в нескольких магазинах</Check>
+          <Check checked={drops} onChange={setDrops}>Подешевело</Check>
+          <Check checked={related} onChange={setRelated}>Родственные модели (2109, 21099, 2113–2115)</Check>
+          <Select items={SORTS} value={sort} onValueChange={v => v && setSort(v as Sort)}>
+            <SelectTrigger className="h-10" aria-label="Сортировка"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {Object.entries(SORTS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <span className="ml-auto text-sm text-muted-foreground">Найдено {fmt(list.length)} из {fmt(ITEMS.length)}</span>
         </div>
       </div>
       {cat.compared && <Compare hidden={!compare} />}
-      <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} searching={!!query} nav={cat.nav} wide={wide} hidden={compare} />
-      <footer>
-        <div className="w">
+      {route.view === 'list' && <ListView hidden={false} share={route.share} />}
+      <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} searching={!!query} nav={cat.nav} wide={wide} hidden={away} />
+      <footer className="no-print border-t">
+        <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 text-xs text-muted-foreground">
           Пометка «2108 в названии» — модель прямо указана в наименовании товара (у Интерком-Л — в названии или в
           применяемости). «Родственная модель» — в названии 2109, 21099, 2113–2115 или «Самара» без 2108: многие узлы
           подходят, но кузовные детали, двери и оптику проверяйте отдельно. Товары без модели в названии (масла, химия,

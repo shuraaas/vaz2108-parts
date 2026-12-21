@@ -1,10 +1,14 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { byRank, fmt, type Item } from '../data';
 import { catHref } from '../route';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ChevronDownIcon } from 'lucide-react';
 import { Card } from './Card';
 import { Tree, type TreeGroup } from './Tree';
 
-export type Sort = 'n' | 'p' | 'pd';
+export type Sort = 'n' | 'p' | 'pd' | 'drop';
 
 type Props = {
   list: Item[];
@@ -23,6 +27,7 @@ const comparators: Record<Sort, (a: Item, b: Item) => number> = {
   n: (a, b) => a.name.localeCompare(b.name, 'ru'),
   p: (a, b) => a.price - b.price,
   pd: (a, b) => b.price - a.price,
+  drop: (a, b) => (b.prev ? b.prev - b.price : 0) - (a.prev ? a.prev - a.price : 0) || a.name.localeCompare(b.name, 'ru'),
 };
 
 type Groups = Map<string, Map<string, Item[]>>;
@@ -47,6 +52,13 @@ const count = (subs: Map<string, Item[]> | undefined) => {
   for (const a of subs?.values() ?? []) n += a.length;
   return n;
 };
+
+const H2 = ({ children, n }: { children: ReactNode; n?: number }) => (
+  <h2 className="mb-3 font-heading text-3xl font-bold tracking-tight">
+    {children}
+    {n !== undefined && <small className="ml-2 text-base font-medium text-muted-foreground">{fmt(n)}</small>}
+  </h2>
+);
 
 export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wide, hidden }: Props) {
   const grouped = useMemo(() => groupItems(list), [list]);
@@ -95,7 +107,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
     if (left <= 0) return null;
     const shown = [...items].sort(cmp).slice(0, left);
     left -= shown.length;
-    return <div className="g">{shown.map(x => <Card key={x.i} item={x} />)}</div>;
+    return <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2.5">{shown.map(x => <Card key={x.i} item={x} />)}</div>;
   };
 
   let head: ReactNode = null;
@@ -103,9 +115,9 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
   const subs = grouped.get(group);
 
   if (!list.length) {
-    body = <p className="empty">Ничего не нашлось. Попробуйте другое слово или снимите фильтры.</p>;
+    body = <p className="py-10 text-muted-foreground">Ничего не нашлось. Попробуйте другое слово или снимите фильтры.</p>;
   } else if (group === '') {
-    head = <h2 className="top">{searching ? 'Результаты поиска' : 'Все категории'}<small>{fmt(list.length)}</small></h2>;
+    head = <H2 n={list.length}>{searching ? 'Результаты поиска' : 'Все категории'}</H2>;
     body = names.map(k => {
       const s = grouped.get(k);
       if (!(left > 0 || !total)) {
@@ -113,31 +125,35 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
         return null;
       }
       return (
-        <section key={k}>
-          <h3 className="gh"><a href={catHref(k)}>{k}</a> <small>{count(s)}</small></h3>
+        <section key={k} className="group/sec">
+          <h3 className="mt-7 mb-3 border-t-[3px] border-primary pt-2.5 text-xl font-semibold group-first/sec:mt-2"><a href={catHref(k)} className="hover:underline">{k}</a> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
           {grid(subsOf(s).flatMap(e => e[1]))}
         </section>
       );
     });
   } else if (!subs) {
-    head = <h2 className="top">{group}</h2>;
-    body = <p className="empty">В этой категории ничего не нашлось при текущих фильтрах. <a href="#all">Показать все категории</a></p>;
+    head = <H2>{group}</H2>;
+    body = <p className="py-10 text-muted-foreground">В этой категории ничего не нашлось при текущих фильтрах. <a href="#all" className="text-primary underline">Показать все категории</a></p>;
   } else if (sub) {
     const items = subs.get(sub) ?? [];
     head = (
       <>
-        <p className="crumb"><a href={catHref(group)}>{group}</a> ›</p>
-        <h2 className="top">{sub}<small>{items.length}</small></h2>
+        <p className="mb-1 text-sm text-muted-foreground"><a href={catHref(group)} className="hover:underline">{group}</a> ›</p>
+        <H2 n={items.length}>{sub}</H2>
       </>
     );
-    body = items.length ? grid(items) : <p className="empty">В этой подкатегории ничего не нашлось при текущих фильтрах.</p>;
+    body = items.length ? grid(items) : <p className="py-10 text-muted-foreground">В этой подкатегории ничего не нашлось при текущих фильтрах.</p>;
   } else {
     const entries = subsOf(subs);
     head = (
       <>
-        <h2 className="top">{group}<small>{fmt(count(subs))}</small></h2>
-        <nav className="subs">
-          {entries.map(([name, a]) => <a key={name} href={catHref(group, name)}>{name} <em>{a.length}</em></a>)}
+        <H2 n={count(subs)}>{group}</H2>
+        <nav className="mb-2 flex flex-wrap gap-1.5">
+          {entries.map(([name, a]) => (
+            <Badge key={name} variant="outline" className="h-8 px-3 text-[13px] hover:border-primary" render={<a href={catHref(group, name)} />}>
+              {name} <span className="text-muted-foreground">{a.length}</span>
+            </Badge>
+          ))}
         </nav>
       </>
     );
@@ -148,7 +164,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
       }
       return (
         <Fragment key={name}>
-          <h3><a href={catHref(group, name)}>{name}</a> <small>{a.length}</small></h3>
+          <h3 className="mt-6 mb-2.5 text-[17px] font-semibold"><a href={catHref(group, name)} className="hover:underline">{name}</a> <small className="font-normal text-muted-foreground">{a.length}</small></h3>
           {grid(a)}
         </Fragment>
       );
@@ -156,10 +172,14 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
   }
 
   return (
-    <div className="w lay" id="cat" ref={catRef} hidden={hidden}>
-      <aside id="side">
-        <details open={sideOpen} onToggle={e => setSideOpen(e.currentTarget.open)}>
-          <summary>Категории: {sub || group || 'все'}</summary>
+    <div className="mx-auto grid max-w-[1240px] items-start gap-3 px-5 pt-4 pb-16 min-[901px]:grid-cols-[300px_minmax(0,1fr)] min-[901px]:gap-6" id="cat" ref={catRef} hidden={hidden}>
+      <aside className="rounded-xl bg-card ring-1 ring-foreground/10 min-[901px]:sticky min-[901px]:top-[calc(var(--th,72px)+12px)] min-[901px]:max-h-[calc(100vh-var(--th,72px)-24px)] min-[901px]:overflow-auto min-[901px]:overscroll-contain min-[901px]:p-2">
+        <Collapsible open={sideOpen} onOpenChange={setSideOpen}>
+          <CollapsibleTrigger className="group/side flex min-h-12 w-full items-center justify-between px-3.5 font-semibold min-[901px]:hidden">
+            Категории: {sub || group || 'все'}
+            <ChevronDownIcon className="size-4 transition-transform group-data-panel-open/side:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="max-[900px]:max-h-[60vh] max-[900px]:overflow-auto max-[900px]:px-2 max-[900px]:pb-2">
           <Tree
             groups={tree}
             total={list.length}
@@ -169,15 +189,16 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
             onToggle={toggle}
             onAll={on => setOpen(on ? new Set(names) : new Set())}
           />
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       </aside>
-      <div id="out">
+      <div>
         {head}
         {body}
         {total > lim && (
-          <button className="more" onClick={() => setMore({ nav, lim: lim + STEP })}>
+          <Button variant="outline" size="lg" className="mx-auto mt-6 flex h-11 px-5" onClick={() => setMore({ nav, lim: lim + STEP })}>
             Показать ещё {fmt(Math.min(STEP, total - lim))} из оставшихся {fmt(total - lim)}
-          </button>
+          </Button>
         )}
       </div>
     </div>

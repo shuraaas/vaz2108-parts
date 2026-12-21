@@ -50,6 +50,42 @@ for (const a of groups) {
     if (cl.length >= 2) out.push(cl);
   }
 }
+const MODEL = /^(19|21|11|20)\d{2,3}$/;
+function arts(name) {
+  const res = new Set();
+  const n = name.replace(/&#\d+;/g, ' ');
+  for (const m of n.matchAll(/(?<![0-9A-Za-z])(2\d{3})0?-(\d{7})(?:-\d{2})?(?![0-9])/g)) res.add('oem:' + m[1] + m[2]);
+  for (const m of n.matchAll(/(?<![0-9A-Za-zА-Яа-яЁё])([A-Za-z]{1,6}[- .]?\d{3,}[A-Za-z0-9-]*|\d{3,}[A-Za-z]{1,4}\d*)(?![0-9A-Za-zА-Яа-яЁё])/g)) {
+    const t = m[1].toUpperCase().replace(/[- .]/g, '');
+    if (t.length < 5 || MODEL.test(t) || /^M\d/.test(t) || /^\d+(MM|ML|L|W|V|KG|G|SH)$/.test(t)) continue;
+    res.add('art:' + t);
+  }
+  return [...res];
+}
+const KIT = /\+ ?ролик|ролик ?\+|комплект грм/i;
+const parent = d.map((_, i) => i);
+const shopsOf = d.map(x => new Set([x.shop]));
+const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+const join = (a, b) => {
+  a = find(a); b = find(b);
+  if (a === b) return;
+  for (const s of shopsOf[b]) if (shopsOf[a].has(s)) return;
+  parent[b] = a;
+  for (const s of shopsOf[b]) shopsOf[a].add(s);
+};
+for (const cl of out) for (const i of cl.slice(1)) join(cl[0], i);
+const byArt = new Map();
+d.forEach((x, i) => { if (x.price > 0) for (const k of arts(x.name)) (byArt.get(k) ?? byArt.set(k, []).get(k)).push(i); });
+for (const list of byArt.values()) {
+  if (new Set(list.map(i => d[i].shop)).size < 2) continue;
+  list.sort((x, y) => d[x].price - d[y].price);
+  for (const j of list.slice(1)) if (KIT.test(d[list[0]].name) === KIT.test(d[j].name)) join(list[0], j);
+}
+const comp = new Map();
+d.forEach((_, i) => { const r = find(i); (comp.get(r) ?? comp.set(r, []).get(r)).push(i); });
+const before = out.length;
+out.length = 0;
+for (const cl of comp.values()) if (cl.length >= 2) out.push(cl.sort((x, y) => d[x].price - d[y].price));
+console.log('article matches added', out.length - before);
 console.log('groups', out.length, 'items in brand+model', rows.filter(r => r.b && r.model).length);
-for (const o of [...out].sort(() => Math.random() - .5).slice(0, 30)) console.log('---\n' + o.map(i => `[${d[i].shop}] ${d[i].price} ${d[i].name}`).join('\n'));
 writeFileSync(new URL('../data/cmp.json', import.meta.url), JSON.stringify(out));

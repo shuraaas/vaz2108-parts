@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 export type Route =
   | { view: 'compare' }
+  | { view: 'list'; share: string | null }
   | { view: 'catalog'; group: string | null; sub: string | null };
 
 const decode = (s: string) => {
@@ -14,6 +15,8 @@ const decode = (s: string) => {
 
 export function parseHash(hash: string): Route {
   if (hash === '#compare') return { view: 'compare' };
+  if (hash === '#list') return { view: 'list', share: null };
+  if (hash.startsWith('#list=')) return { view: 'list', share: hash.slice(6) };
   if (hash.startsWith('#cat=')) {
     const [group, sub] = hash.slice(5).split('/').map(decode);
     return { view: 'catalog', group, sub: sub || null };
