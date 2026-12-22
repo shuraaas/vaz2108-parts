@@ -6,7 +6,7 @@ import { Card as UiCard } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { ITEMS, MATCH_OF, SHOPS, SHOP_COLORS, fmt, type Item } from '../data';
 import { Link } from 'react-router';
-import { asset } from '../base';
+import { photoUrl } from '../pwa';
 import { useList } from '../list';
 import { ItemLink } from './ItemDialog';
 
@@ -32,7 +32,7 @@ export function Photo({ item, scale = 1, className }: { item: Item; scale?: numb
           height: T,
           transform: scale === 1 ? undefined : `scale(${scale})`,
           transformOrigin: "0 0",
-          backgroundImage: `url(${asset(`s${item.sheet}.webp`)})`,
+          backgroundImage: `url(${photoUrl(item.sheet)})`,
           backgroundPosition: `${-(item.cell % 10) * T}px ${-Math.floor(item.cell / 10) * T}px`,
         }}
       />

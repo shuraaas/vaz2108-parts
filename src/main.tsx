@@ -6,9 +6,11 @@ import { BASENAME, OFFLINE } from './base';
 import { ListProvider } from './list';
 import { legacyPath } from './route';
 import { applyTheme } from './theme';
+import { setupPwa } from './pwa';
 import './index.css';
 
 applyTheme();
+setupPwa();
 
 const old = legacyPath(location.hash);
 if (old !== null) {

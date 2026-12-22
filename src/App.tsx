@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { ThemeSwitch } from './theme';
+import { InstallButton, OfflineBadge, OfflinePhotos } from './components/Offline';
 import { createSearch, normalize } from './search';
 import { brandOf } from './brands';
 
@@ -183,7 +184,11 @@ export function App() {
             {tab('/log', logView, <>Журнал ТО{due > 0 && <Badge className="bg-warn text-white">{due}</Badge>}</>)}
             {tab('/list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
           </nav>
-          <ThemeSwitch />
+          <div className="flex flex-wrap items-center gap-2">
+            <OfflineBadge />
+            <InstallButton />
+            <ThemeSwitch />
+          </div>
           </div>
           <p className="mb-3 text-xs font-medium tracking-[0.2em] text-white/50 uppercase">Каталог запчастей · Челябинск</p>
           <h1 className="mb-4 font-heading text-[clamp(28px,4.6vw,48px)] leading-[1.05] font-bold">
@@ -245,6 +250,7 @@ export function App() {
       <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} rank={rank} nav={cat.nav} wide={wide} hidden={away} />
       <footer className="no-print border-t">
         <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 text-xs text-muted-foreground">
+          <OfflinePhotos />
           Пометка «2108 в названии» — модель прямо указана в наименовании товара (у Интерком-Л — в названии или в
           применяемости). «Родственная модель» — в названии 2109, 21099, 2113–2115 или «Самара» без 2108: многие узлы
           подходят, но кузовные детали, двери и оптику проверяйте отдельно. Товары без модели в названии (масла, химия,

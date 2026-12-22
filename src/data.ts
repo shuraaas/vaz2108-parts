@@ -17,7 +17,7 @@ export type Item = {
   id: string;
 };
 
-export type Meta = { updated: string; shops: { name: string; updated?: string; error?: string; count?: number }[] };
+export type Meta = { updated: string; sprites?: string; shops: { name: string; updated?: string; error?: string; count?: number }[] };
 
 type Row = [string, number, number, string, string, string, number, number, number, number, number, string];
 

@@ -1,0 +1,21 @@
+{
+  "name": "Запчасти для ВАЗ 2108",
+  "short_name": "ВАЗ 2108",
+  "description": "Каталог запчастей для ВАЗ 2108 из шести магазинов Челябинска: цены, сравнение, список покупок и журнал ТО.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f1715",
+  "theme_color": "#2a1a18",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Сравнение цен", "url": "./compare" },
+    { "name": "Мой список", "url": "./list" },
+    { "name": "Журнал ТО", "url": "./log" }
+  ]
+}
