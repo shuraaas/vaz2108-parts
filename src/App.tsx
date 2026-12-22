@@ -9,17 +9,21 @@ import { ITEMS, MATCH_OF, META, SHOPS, byRank, cheaper, fmt, fmtDate, type Item 
 import { Link } from 'react-router';
 import { ALL, catHref, useMedia, useRoute } from './route';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { ThemeSwitch } from './theme';
 import { createSearch, normalize } from './search';
+import { brandOf } from './brands';
 
 const SORTS: Record<Sort, string> = { n: 'По названию', p: 'Сначала дешёвые', pd: 'Сначала дорогие', drop: 'Сильнее подешевело' };
 const NAMES = ITEMS.map(x => normalize(x.name));
 const HAY = ITEMS.map(x => NAMES[x.i] + ' ' + normalize(x.sub));
 const search = createSearch(HAY);
+const BRAND = ITEMS.map(x => brandOf(x.name));
+const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(/\s/g, '')) || 0);
 
 const SHOP_LIST: [string, string][] = [['all', 'Все магазины'], ...SHOPS.map((s, i) => [String(i), s] as [string, string])];
 const SHOP_ITEMS = Object.fromEntries(SHOP_LIST);
@@ -91,6 +95,10 @@ export function App() {
   const [multi, setMulti] = useState(false);
   const [related, setRelated] = useState(true);
   const [drops, setDrops] = useState(false);
+  const [stock, setStock] = useState(false);
+  const [brand, setBrand] = useState('');
+  const [pmin, setPmin] = useState('');
+  const [pmax, setPmax] = useState('');
   const [sort, setSort] = useState<Sort>('n');
   const toolsRef = useRef<HTMLDivElement>(null);
   const shelf = useRef({ group: null as string | null, sub: null as string | null, nav: '', compared: false });
@@ -117,15 +125,29 @@ export function App() {
 
   const parsed = useMemo(() => (query ? search(query) : null), [query]);
 
-  const list = useMemo(
+  const lo = num(pmin), hi = num(pmax);
+  const filtered = shop !== '' || brand !== '' || lo !== null || hi !== null || stock || multi || drops;
+  const reset = () => { setShop(''); setBrand(''); setPmin(''); setPmax(''); setStock(false); setMulti(false); setDrops(false); };
+  const base = useMemo(
     () => ITEMS.filter(x =>
+      (!stock || x.buy) &&
+      (lo === null || x.price >= lo) &&
+      (hi === null || x.price <= hi) &&
       (related || !x.related) &&
       (shop === '' || x.shop === +shop) &&
       (!multi || MATCH_OF.has(x.i)) &&
       (!drops || cheaper(x)) &&
       (!parsed || parsed.test(HAY[x.i]))),
-    [parsed, shop, multi, related, drops],
+    [parsed, shop, multi, related, drops, stock, lo, hi],
   );
+  const list = useMemo(() => (brand ? base.filter(x => BRAND[x.i] === brand) : base), [base, brand]);
+  const brands = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const x of base) if (BRAND[x.i]) c.set(BRAND[x.i], (c.get(BRAND[x.i]) ?? 0) + 1);
+    if (brand && !c.has(brand)) c.set(brand, 0);
+    const l: [string, string][] = [['all', 'Все производители'], ...[...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([b, n]) => [b, `${b} · ${n}`] as [string, string])];
+    return { list: l, items: Object.fromEntries(l) };
+  }, [base, brand]);
 
   const rank = useMemo(() => (parsed ? new Map(list.map(x => [x.i, parsed.score(HAY[x.i], NAMES[x.i])])) : null), [parsed, list]);
   const sorts = parsed ? { ...SORTS, n: 'Сначала точные' } : SORTS;
@@ -181,6 +203,18 @@ export function App() {
               {SHOP_LIST.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select items={brands.items} value={brand === '' ? 'all' : brand} onValueChange={v => setBrand(!v || v === 'all' ? '' : String(v))}>
+            <SelectTrigger className="data-[size=default]:h-10" aria-label="Производитель"><SelectValue /></SelectTrigger>
+            <SelectContent className="max-h-80">
+              {brands.list.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <div className="flex items-center gap-1.5" role="group" aria-label="Цена">
+            <Input inputMode="numeric" value={pmin} onChange={e => setPmin(e.target.value.replace(/[^\d\s]/g, ''))} placeholder="Цена от" aria-label="Цена от" className="h-10 w-24" />
+            <span className="text-muted-foreground">–</span>
+            <Input inputMode="numeric" value={pmax} onChange={e => setPmax(e.target.value.replace(/[^\d\s]/g, ''))} placeholder="до, ₽" aria-label="Цена до" className="h-10 w-24" />
+          </div>
+          <Check checked={stock} onChange={setStock}>В наличии</Check>
           <Check checked={multi} onChange={setMulti}>Есть в нескольких магазинах</Check>
           <Check checked={drops} onChange={setDrops}>Подешевело</Check>
           <Check checked={related} onChange={setRelated}>Родственные модели (2109, 21099, 2113–2115)</Check>
@@ -190,6 +224,7 @@ export function App() {
               {Object.entries(sorts).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
+          {filtered && <Button variant="ghost" size="sm" onClick={reset}>Сбросить фильтры</Button>}
           <span className="ml-auto text-sm text-muted-foreground">
             {parsed?.fixed && <>Ищем «<b className="font-medium text-foreground">{parsed.fixed}</b>» · </>}
             Найдено {fmt(list.length)} из {fmt(ITEMS.length)}
