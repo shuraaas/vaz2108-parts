@@ -92,11 +92,13 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
             <Input value={bq} onChange={e => setBq(e.target.value)} placeholder="Найти производителя" aria-label="Найти производителя" className="h-9 pl-8" />
           </div>
         )}
-        {shown.map(([b, n]) => (
-          <Row key={b} checked={f.brands.includes(b)} onChange={() => set({ brands: toggle(f.brands, b) })} n={n}>
-            <span className="truncate">{b}</span>
-          </Row>
-        ))}
+        <div className={cn(shown.length > TOP && 'max-h-72 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]')}>
+          {shown.map(([b, n]) => (
+            <Row key={b} checked={f.brands.includes(b)} onChange={() => set({ brands: toggle(f.brands, b) })} n={n}>
+              <span className="truncate">{b}</span>
+            </Row>
+          ))}
+        </div>
         {!shown.length && <p className="px-1.5 py-1 text-sm text-muted-foreground">Не нашлось</p>}
         {!bq && brands.length > TOP && (
           <button type="button" onClick={() => setAll(!all)} className="mt-1 cursor-pointer px-1.5 text-sm text-primary hover:underline">
