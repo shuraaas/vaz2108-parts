@@ -24,7 +24,7 @@ export function ScrollTop() {
       aria-hidden={!shown}
       onClick={() => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })}
       className={cn(
-        'no-print fixed right-5 bottom-5 z-20 size-12 rounded-full shadow-lg shadow-primary/30 transition-all duration-200 [&_svg:not([class*=size-])]:size-5',
+        'no-print fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 lg:right-5 lg:bottom-5 size-12 rounded-full shadow-lg shadow-primary/30 transition-all duration-200 [&_svg:not([class*=size-])]:size-5',
         shown ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0',
       )}
     >

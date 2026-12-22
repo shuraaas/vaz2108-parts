@@ -93,7 +93,7 @@ export function Compare({ hidden }: { hidden: boolean }) {
       </div>
       <div className="rounded-xl bg-card ring-1 ring-foreground/10 max-lg:overflow-hidden">
         <Table containerClassName="max-lg:max-h-[80vh] lg:overflow-visible">
-          <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border),0_8px_16px_-12px_rgb(0_0_0/0.4)] [&_tr]:border-b-0 lg:[&_th:first-child]:rounded-tl-xl lg:[&_th:last-child]:rounded-tr-xl">
+          <TableHeader className="sticky top-(--th) z-10 bg-card shadow-[0_1px_0_var(--border),0_8px_16px_-12px_rgb(0_0_0/0.4)] [&_tr]:border-b-0 lg:[&_th:first-child]:rounded-tl-xl lg:[&_th:last-child]:rounded-tr-xl">
             <TableRow>
               <TableHead>Товар</TableHead>
               {SHOPS.map(s => <TableHead key={s}>{s}</TableHead>)}

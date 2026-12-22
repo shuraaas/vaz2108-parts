@@ -293,3 +293,19 @@
   font: inherit;
   font-size: 13px;
 }
+
+.topbar {
+  background:
+    radial-gradient(40rem 10rem at 90% -40%, color-mix(in oklch, var(--primary) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--band-2), var(--band));
+  box-shadow: 0 8px 24px -18px rgb(0 0 0 / 0.6);
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), oklch(0.75 0.17 60), transparent 85%);
+}

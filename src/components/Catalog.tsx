@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { byRank, fmt, type Item } from '../data';
+import { byRank, fmt, plural, type Item } from '../data';
 import { Link } from 'react-router';
 import { ALL, catHref } from '../route';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDownIcon } from 'lucide-react';
-import { Card } from './Card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetClose, SheetContent } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
+import { ArrowUpDownIcon, ChevronRightIcon, LayoutListIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { Card, Photo } from './Card';
 import { Tree, type TreeGroup } from './Tree';
 import { OTHER } from '../taxonomy';
 
@@ -17,10 +18,18 @@ type Props = {
   group: string | null;
   sub: string | null;
   sort: Sort;
+  sorts: Record<Sort, string>;
+  onSort: (s: Sort) => void;
   rank: Map<number, number> | null;
   nav: string;
-  wide: boolean;
   hidden: boolean;
+  panel: ReactNode;
+  chips: ReactNode;
+  nFilters: number;
+  scoped: number;
+  onReset: () => void;
+  info: ReactNode;
+  intro: ReactNode;
 };
 
 const STEP = 240;
@@ -55,30 +64,64 @@ const count = (subs: Map<string, Item[]> | undefined) => {
   return n;
 };
 
-const H2 = ({ children, n }: { children: ReactNode; n?: number }) => (
-  <h2 className="mb-3 font-heading text-2xl font-semibold md:text-[28px]">
-    {children}
-    {n !== undefined && <small className="ml-2 text-base font-medium text-muted-foreground">{fmt(n)}</small>}
-  </h2>
-);
+const cover = (subs: Map<string, Item[]> | undefined) => {
+  for (const [, a] of subsOf(subs)) {
+    const x = a.find(i => i.sheet >= 0);
+    if (x) return x;
+  }
+  return null;
+};
 
-export function Catalog({ list, group: routeGroup, sub, sort, rank, nav, wide, hidden }: Props) {
+function Crumbs({ group, sub }: { group: string; sub: string | null }) {
+  return (
+    <nav aria-label="Путь" className="mb-1.5 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <Link to="/" className="hover:text-foreground hover:underline">Каталог</Link>
+      {group && (
+        <>
+          <ChevronRightIcon className="size-3.5" />
+          {sub ? <Link to={catHref(group)} className="hover:text-foreground hover:underline">{group}</Link> : <span>{group}</span>}
+        </>
+      )}
+    </nav>
+  );
+}
+
+function Tiles({ grouped, names }: { grouped: Groups; names: string[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {names.map(k => {
+        const s = grouped.get(k);
+        const x = cover(s);
+        return (
+          <Link key={k} to={catHref(k)} className="group/t flex flex-col overflow-hidden rounded-xl border bg-card transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg">
+            <div className="grid h-28 place-items-center bg-photo">{x && <Photo item={x} scale={0.78} />}</div>
+            <div className="flex flex-1 flex-col gap-0.5 p-3">
+              <b className="leading-tight font-semibold group-hover/t:text-primary">{k}</b>
+              <span className="text-xs text-muted-foreground">{fmt(count(s))} товаров · {s?.size ?? 0} разделов</span>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Catalog({ list, group: routeGroup, sub, sort, sorts, onSort, rank, nav, hidden, panel, chips, nFilters, scoped, onReset, info, intro }: Props) {
   const grouped = useMemo(() => groupItems(list), [list]);
   const names = useMemo(() => [...grouped.keys()].sort(byRank), [grouped]);
-  const group = routeGroup === null ? names[0] ?? '' : routeGroup;
+  const home = routeGroup === null && !rank;
+  const group = routeGroup ?? '';
 
   const [open, setOpen] = useState(() => new Set(group ? [group] : []));
-  const [sideOpen, setSideOpen] = useState(wide);
+  const [sheet, setSheet] = useState<'cats' | 'filters' | null>(null);
   const [more, setMore] = useState({ nav, lim: STEP });
   const lim = more.nav === nav ? more.lim : STEP;
   const catRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setSideOpen(wide), [wide]);
-
   useEffect(() => {
+    setSheet(s => (s === 'cats' ? null : s));
     if (!nav || nav === 'default') return;
     if (routeGroup) setOpen(s => (s.has(routeGroup) ? s : new Set(s).add(routeGroup)));
-    if (!wide) setSideOpen(false);
     const tools = document.getElementById('tools');
     const el = catRef.current;
     if (!el) return;
@@ -109,17 +152,34 @@ export function Catalog({ list, group: routeGroup, sub, sort, rank, nav, wide, h
     if (left <= 0) return null;
     const shown = [...items].sort(cmp).slice(0, left);
     left -= shown.length;
-    return <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2.5">{shown.map(x => <Card key={x.i} item={x} />)}</div>;
+    return <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-2.5">{shown.map(x => <Card key={x.i} item={x} />)}</div>;
   };
 
-  let head: ReactNode = null;
+  const treeNode = (
+    <Tree groups={tree} total={list.length} group={home ? null : group} sub={sub} open={open} onToggle={toggle} onAll={on => setOpen(on ? new Set(names) : new Set())} />
+  );
+
+  const sortSelect = (
+    <Select items={sorts} value={sort} onValueChange={v => v && onSort(v as Sort)}>
+      <SelectTrigger className="min-w-0 data-[size=default]:h-10 max-sm:[&>svg:last-child]:hidden" aria-label="Сортировка"><ArrowUpDownIcon className="sm:hidden" /><span className="max-sm:hidden"><SelectValue /></span></SelectTrigger>
+      <SelectContent>
+        {Object.entries(sorts).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+
+  let title: ReactNode = null;
+  let subNav: ReactNode = null;
   let body: ReactNode;
   const subs = grouped.get(group);
 
-  if (!list.length) {
+  if (home) {
+    body = list.length ? <Tiles grouped={grouped} names={names} /> : <p className="py-10 text-muted-foreground">Ничего не нашлось. Снимите часть фильтров.</p>;
+  } else if (!list.length) {
+    title = rank ? 'Результаты поиска' : group || 'Все товары';
     body = <p className="py-10 text-muted-foreground">Ничего не нашлось. Попробуйте другое слово или снимите фильтры.</p>;
   } else if (group === '') {
-    head = <H2 n={list.length}>{rank ? 'Результаты поиска' : 'Все категории'}</H2>;
+    title = rank ? 'Результаты поиска' : 'Все товары';
     body = names.map(k => {
       const s = grouped.get(k);
       if (!(left > 0 || !total)) {
@@ -128,81 +188,124 @@ export function Catalog({ list, group: routeGroup, sub, sort, rank, nav, wide, h
       }
       return (
         <section key={k} className="group/sec">
-          <h3 className="mt-7 mb-3 border-t-[3px] border-primary pt-2.5 font-heading text-lg font-semibold group-first/sec:mt-2"><Link to={catHref(k)} className="hover:underline">{k}</Link> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
+          <h3 className="mt-7 mb-3 flex items-baseline gap-2 font-heading text-lg font-semibold group-first/sec:mt-1"><Link to={catHref(k)} className="hover:underline">{k}</Link> <small className="font-normal text-muted-foreground">{count(s)}</small></h3>
           {grid(subsOf(s).flatMap(e => e[1]))}
         </section>
       );
     });
   } else if (!subs) {
-    head = <H2>{group}</H2>;
-    body = <p className="py-10 text-muted-foreground">В этой категории ничего не нашлось при текущих фильтрах. <Link to={ALL} className="text-primary underline">Показать все категории</Link></p>;
-  } else if (sub) {
-    const items = subs.get(sub) ?? [];
-    head = (
-      <>
-        <p className="mb-1 text-sm text-muted-foreground"><Link to={catHref(group)} className="hover:underline">{group}</Link> ›</p>
-        <H2 n={items.length}>{sub}</H2>
-      </>
-    );
-    body = items.length ? grid(items) : <p className="py-10 text-muted-foreground">В этой подкатегории ничего не нашлось при текущих фильтрах.</p>;
+    title = group;
+    body = <p className="py-10 text-muted-foreground">В этой категории ничего не нашлось при текущих фильтрах. <Link to={ALL} className="text-primary underline">Показать все товары</Link></p>;
   } else {
     const entries = subsOf(subs);
-    head = (
-      <>
-        <H2 n={count(subs)}>{group}</H2>
-        <nav className="mb-2 flex flex-wrap gap-1.5">
-          {entries.map(([name, a]) => (
-            <Badge key={name} variant="outline" className="h-8 px-3 text-[13px] transition-colors hover:border-primary/60 hover:bg-accent" render={<Link to={catHref(group, name)} />}>
-              {name} <span className="text-muted-foreground">{a.length}</span>
-            </Badge>
-          ))}
-        </nav>
-      </>
+    title = sub ?? group;
+    subNav = (
+      <nav aria-label="Разделы" className="-mx-3 mb-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:mx-0 lg:flex-wrap lg:px-0">
+        <Link to={catHref(group)} aria-current={!sub || undefined} className={cn('inline-flex h-9 flex-none items-center gap-1.5 rounded-full border bg-card px-3.5 text-sm transition-colors hover:border-primary/50', !sub && 'border-primary bg-primary text-primary-foreground hover:border-primary')}>
+          Все <span className={cn('text-xs', sub ? 'text-muted-foreground' : 'text-primary-foreground/80')}>{fmt(count(subs))}</span>
+        </Link>
+        {entries.map(([name, a]) => {
+          const cur = name === sub;
+          return (
+            <Link key={name} to={catHref(group, name)} aria-current={cur || undefined} className={cn('inline-flex h-9 flex-none items-center gap-1.5 rounded-full border bg-card px-3.5 text-sm transition-colors hover:border-primary/50', cur && 'border-primary bg-primary text-primary-foreground hover:border-primary')}>
+              {name} <span className={cn('text-xs', cur ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{a.length}</span>
+            </Link>
+          );
+        })}
+      </nav>
     );
-    body = entries.map(([name, a]) => {
-      if (left <= 0) {
-        total += a.length;
-        return null;
-      }
-      return (
-        <Fragment key={name}>
-          <h3 className="mt-6 mb-2.5 text-[17px] font-semibold"><Link to={catHref(group, name)} className="hover:underline">{name}</Link> <small className="font-normal text-muted-foreground">{a.length}</small></h3>
-          {grid(a)}
-        </Fragment>
-      );
-    });
+    if (sub) {
+      const items = subs.get(sub) ?? [];
+      body = items.length ? grid(items) : <p className="py-10 text-muted-foreground">В этом разделе ничего не нашлось при текущих фильтрах.</p>;
+    } else {
+      body = entries.map(([name, a]) => {
+        if (left <= 0) {
+          total += a.length;
+          return null;
+        }
+        return (
+          <Fragment key={name}>
+            <h3 className="mt-6 mb-2.5 flex items-baseline gap-2 text-[17px] font-semibold first:mt-1"><Link to={catHref(group, name)} className="hover:underline">{name}</Link> <small className="font-normal text-muted-foreground">{a.length}</small></h3>
+            {grid(a)}
+          </Fragment>
+        );
+      });
+    }
   }
 
+  const shownCount = home ? list.length : sub ? (subs?.get(sub)?.length ?? 0) : group ? count(subs) : list.length;
+
   return (
-    <div className="mx-auto grid max-w-[1240px] items-start gap-3 px-5 pt-4 pb-16 min-[901px]:grid-cols-[300px_minmax(0,1fr)] min-[901px]:gap-6" id="cat" ref={catRef} hidden={hidden}>
-      <aside className="rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 min-[901px]:sticky min-[901px]:top-[calc(var(--th,72px)+12px)] min-[901px]:max-h-[calc(100vh-var(--th,72px)-24px)] min-[901px]:overflow-auto min-[901px]:overscroll-contain min-[901px]:p-2">
-        <Collapsible open={sideOpen} onOpenChange={setSideOpen}>
-          <CollapsibleTrigger className="group/side flex min-h-12 w-full items-center justify-between px-3.5 font-semibold min-[901px]:hidden">
-            Категории: {sub || group || 'все'}
-            <ChevronDownIcon className="size-4 transition-transform group-data-panel-open/side:rotate-180" />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="max-[900px]:max-h-[60vh] max-[900px]:overflow-auto max-[900px]:px-2 max-[900px]:pb-2">
-          <Tree
-            groups={tree}
-            total={list.length}
-            group={group}
-            sub={sub}
-            open={open}
-            onToggle={toggle}
-            onAll={on => setOpen(on ? new Set(names) : new Set())}
-          />
-          </CollapsibleContent>
-        </Collapsible>
+    <div className="mx-auto max-w-[1240px] px-3 pt-4 pb-24 sm:px-5 lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start lg:gap-7 lg:pb-16" id="cat" ref={catRef} hidden={hidden}>
+      <aside className="max-lg:hidden lg:sticky lg:top-[calc(var(--th,64px)+12px)] lg:max-h-[calc(100vh-var(--th,64px)-24px)] lg:overflow-auto lg:overscroll-contain lg:pr-1">
+        <div className="mb-4 rounded-xl border bg-card px-3 py-2">
+          <div className="flex items-center justify-between pt-1 pb-2">
+            <h2 className="text-sm font-semibold">Фильтры</h2>
+            {nFilters > 0 && <button type="button" onClick={onReset} className="text-sm text-primary hover:underline">Сбросить</button>}
+          </div>
+          {panel}
+        </div>
+        <div className="rounded-xl border bg-card p-2">
+          <h2 className="px-2 pt-1 pb-2 text-sm font-semibold">Категории</h2>
+          {treeNode}
+        </div>
       </aside>
-      <div>
-        {head}
+
+      <main className="min-w-0">
+        {home ? intro : (
+          <>
+            <Crumbs group={group} sub={sub} />
+            <h1 className="mb-3 flex flex-wrap items-baseline gap-x-2 font-heading text-2xl leading-tight font-semibold md:text-[28px]">
+              {title}<small className="text-base font-medium text-muted-foreground">{fmt(shownCount)}</small>
+            </h1>
+            {subNav}
+          </>
+        )}
+
+        {!home && <div className="sticky top-[var(--th,56px)] z-20 -mx-3 mb-3 flex items-center gap-2 border-b bg-background/90 px-3 py-2 backdrop-blur-md sm:-mx-5 sm:px-5 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
+          <Button variant="outline" className="h-10 lg:hidden" onClick={() => setSheet('cats')}><LayoutListIcon />Категории</Button>
+          <Button variant="outline" className="h-10 lg:hidden" onClick={() => setSheet('filters')}>
+            <SlidersHorizontalIcon />Фильтры
+            {nFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground">{nFilters}</span>}
+          </Button>
+          <span className="text-sm text-muted-foreground max-lg:hidden">{info}Найдено {fmt(shownCount)}</span>
+          <div className="flex min-w-0 flex-1 justify-end lg:flex-none lg:ml-auto">{sortSelect}</div>
+        </div>}
+        {!home && <div className="mb-2 text-sm text-muted-foreground lg:hidden">{info}Найдено {fmt(shownCount)} · <span className="lowercase">{sorts[sort]}</span></div>}
+        {home && (
+          <div className="mb-3 flex gap-2 lg:hidden">
+            <Button variant="outline" className="h-10 flex-1" onClick={() => setSheet('filters')}>
+              <SlidersHorizontalIcon />Фильтры{nFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground">{nFilters}</span>}
+            </Button>
+            <Button variant="outline" className="h-10 flex-1" render={<Link to={ALL} />} nativeButton={false}>Все товары</Button>
+          </div>
+        )}
+        {chips && <div className="mb-3">{chips}</div>}
+
         {body}
-        {total > lim && (
+        {!home && total > lim && (
           <Button variant="outline" size="lg" className="mx-auto mt-6 flex h-11 px-5" onClick={() => setMore({ nav, lim: lim + STEP })}>
             Показать ещё {fmt(Math.min(STEP, total - lim))} из оставшихся {fmt(total - lim)}
           </Button>
         )}
-      </div>
+      </main>
+
+      <Sheet open={sheet === 'cats'} onOpenChange={o => setSheet(o ? 'cats' : null)}>
+        <SheetContent side="left" title="Категории">{treeNode}</SheetContent>
+      </Sheet>
+      <Sheet open={sheet === 'filters'} onOpenChange={o => setSheet(o ? 'filters' : null)}>
+        <SheetContent
+          title="Фильтры"
+          footer={
+            <>
+              <Button variant="outline" className="h-11" disabled={!nFilters} onClick={onReset}>Сбросить</Button>
+              <SheetClose render={<Button className="h-11 flex-1" />}>{scoped ? `Показать ${fmt(scoped)} ${plural(scoped, 'товар', 'товара', 'товаров')}` : 'Ничего не найдено'}</SheetClose>
+            </>
+          }
+        >
+          {panel}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

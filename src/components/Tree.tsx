@@ -11,7 +11,7 @@ export type TreeGroup = { name: string; total: number; subs: [string, number][] 
 type Props = {
   groups: TreeGroup[];
   total: number;
-  group: string;
+  group: string | null;
   sub: string | null;
   open: Set<string>;
   onToggle: (name: string) => void;
@@ -24,15 +24,11 @@ const Count = ({ n, active }: { n: number; active?: boolean }) => (
   <em className={cn('flex-none text-xs not-italic tabular-nums', active ? 'text-primary' : 'text-muted-foreground')}>{fmt(n)}</em>
 );
 
-export function Tree({ groups, total, group, sub, open, onToggle, onAll }: Props) {
+export function Tree({ groups, total, group, sub, open, onToggle }: Props) {
   return (
     <nav aria-label="Категории и подкатегории" className="grid gap-0.5">
-      <div className="flex gap-1.5 px-1 pb-2">
-        <Button variant="outline" size="sm" className="flex-1" onClick={() => onAll(true)}>Раскрыть все</Button>
-        <Button variant="outline" size="sm" className="flex-1" onClick={() => onAll(false)}>Свернуть все</Button>
-      </div>
       <Link to={ALL} className={cn(link, 'font-semibold', group === '' && on)}>
-        Все категории<Count n={total} active={group === ''} />
+        Все товары<Count n={total} active={group === ''} />
       </Link>
       {groups.map(g => {
         const cur = g.name === group;

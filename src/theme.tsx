@@ -28,7 +28,8 @@ const OPTIONS: [Theme, string, typeof SunIcon][] = [
   ['dark', 'Тёмная тема', MoonIcon],
 ];
 
-export function ThemeSwitch({ className }: { className?: string }) {
+export function ThemeSwitch({ className, tone = 'dark' }: { className?: string; tone?: 'dark' | 'light' }) {
+  const light = tone === 'light';
   const [theme, setTheme] = useState<Theme>(read);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
   }, [theme]);
 
   return (
-    <div role="radiogroup" aria-label="Тема оформления" className={cn('inline-flex rounded-full border border-white/15 bg-white/5 p-0.5', className)}>
+    <div role="radiogroup" aria-label="Тема оформления" className={cn('inline-flex rounded-full border p-0.5', light ? 'bg-muted/60' : 'border-white/15 bg-white/5', className)}>
       {OPTIONS.map(([v, label, Icon]) => (
         <button
           key={v}
@@ -51,8 +52,9 @@ export function ThemeSwitch({ className }: { className?: string }) {
           title={label}
           onClick={() => setTheme(v)}
           className={cn(
-            'grid size-8 place-items-center rounded-full text-white/60 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-primary',
-            theme === v && 'bg-white/15 text-white',
+            'grid size-8 place-items-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            light ? 'text-muted-foreground hover:text-foreground' : 'text-white/60 hover:text-white',
+            theme === v && (light ? 'bg-background text-foreground shadow-xs' : 'bg-white/15 text-white'),
           )}
         >
           <Icon className="size-4" />

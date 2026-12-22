@@ -168,7 +168,7 @@ export function ShopsView({ hidden }: { hidden: boolean }) {
       {!online && <p className="mb-3 text-sm text-warn">Без сети карта не загрузится, но адреса и часы работы ниже доступны.</p>}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        <div className="lg:sticky lg:top-[calc(var(--th)+16px)] lg:self-start">
           <ShopMap spots={spots} active={active} onPick={pick} />
         </div>
         <ul className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto pr-1 max-lg:max-h-none">
