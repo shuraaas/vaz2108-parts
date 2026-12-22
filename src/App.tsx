@@ -3,6 +3,7 @@ import { Catalog, type Sort } from './components/Catalog';
 import { Compare } from './components/Compare';
 import { ListView } from './components/ListView';
 import { ScrollTop } from './components/ScrollTop';
+import { ItemDialog } from './components/ItemDialog';
 import { useList } from './list';
 import { ShopBadge } from './components/Card';
 import { ITEMS, MATCH_OF, META, SHOPS, byRank, cheaper, fmt, fmtDate, type Item } from './data';
@@ -243,6 +244,7 @@ export function App() {
         </div>
       </footer>
       <ScrollTop />
+      <ItemDialog />
     </>
   );
 }

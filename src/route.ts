@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ITEMS } from './data';
 
@@ -69,12 +69,24 @@ export function legacyPath(hash: string): string | null {
   return null;
 }
 
+const withoutItem = (search: string) => {
+  const sp = new URLSearchParams(search);
+  const item = sp.get('item');
+  sp.delete('item');
+  return { base: sp.toString(), item };
+};
+
 export function useRoute() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { base, item } = withoutItem(location.search);
+  const page = location.pathname + '?' + base;
+  const last = useRef({ page, item, key: location.key });
+  if (last.current.page !== page || last.current.item === item) last.current = { page, item, key: location.key };
+  else last.current = { ...last.current, item };
   return {
-    route: parsePath(location.pathname, location.search),
-    nav: location.key,
+    route: parsePath(location.pathname, '?' + base),
+    nav: last.current.key,
     replace: (to: string) => navigate(to, { replace: true }),
   };
 }

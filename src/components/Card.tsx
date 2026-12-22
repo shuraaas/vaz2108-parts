@@ -8,6 +8,7 @@ import { ITEMS, MATCH_OF, SHOPS, SHOP_COLORS, fmt, type Item } from '../data';
 import { Link } from 'react-router';
 import { asset } from '../base';
 import { useList } from '../list';
+import { ItemLink } from './ItemDialog';
 
 const T = 128;
 
@@ -17,18 +18,25 @@ export const ShopBadge = ({ shop, className }: { shop: number; className?: strin
   </Badge>
 );
 
-function Photo({ item }: { item: Item }) {
+export function Photo({ item, scale = 1, className }: { item: Item; scale?: number; className?: string }) {
+  const size = { width: T * scale, height: T * scale };
   if (item.sheet < 0) {
-    return <div className="mx-auto grid size-32 place-items-center rounded-md text-xs text-muted-foreground">нет фото</div>;
+    return <div className={cn("mx-auto grid place-items-center rounded-md text-xs text-muted-foreground", className)} style={size}>нет фото</div>;
   }
   return (
-    <div
-      className="mx-auto size-32 rounded-md bg-white bg-no-repeat"
-      style={{
-        backgroundImage: `url(${asset(`s${item.sheet}.webp`)})`,
-        backgroundPosition: `${-(item.cell % 10) * T}px ${-Math.floor(item.cell / 10) * T}px`,
-      }}
-    />
+    <div className={cn("mx-auto overflow-hidden rounded-md bg-white", className)} style={size}>
+      <div
+        className="bg-no-repeat"
+        style={{
+          width: T,
+          height: T,
+          transform: scale === 1 ? undefined : `scale(${scale})`,
+          transformOrigin: "0 0",
+          backgroundImage: `url(${asset(`s${item.sheet}.webp`)})`,
+          backgroundPosition: `${-(item.cell % 10) * T}px ${-Math.floor(item.cell / 10) * T}px`,
+        }}
+      />
+    </div>
   );
 }
 
@@ -101,11 +109,11 @@ export const Card = memo(function Card({ item }: { item: Item }) {
   const group = MATCH_OF.get(item.i);
   return (
     <UiCard size="sm" className={cn('px-(--card-spacing) shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-primary/50', group && 'ring-good/40')}>
-      <a className="group/link flex flex-1 flex-col gap-2" href={item.url} target="_blank" rel="noopener">
+      <ItemLink item={item} className="group/link flex flex-1 flex-col gap-2">
         <ShopBadge shop={item.shop} />
         <div className="rounded-lg bg-photo p-2"><Photo item={item} /></div>
         <span className="flex-1 leading-snug group-hover/link:underline">{item.name}</span>
-      </a>
+      </ItemLink>
       {group ? (
         <>
           <Tag item={item} />

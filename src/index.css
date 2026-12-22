@@ -186,9 +186,21 @@
     --band: oklch(0.19 0.012 40);
     --band-2: oklch(0.24 0.02 30);
     --photo: oklch(0.985 0.003 75);
+    --viz-1: #257de0;
+    --viz-2: #f47230;
+    --viz-3: #00b894;
+    --viz-4: #f2a600;
+    --viz-5: #ee7fac;
+    --viz-6: #008a17;
 }
 
 .dark {
+    --viz-1: #338ced;
+    --viz-2: #e76624;
+    --viz-3: #00a888;
+    --viz-4: #d28e05;
+    --viz-5: #e24d8b;
+    --viz-6: #0aac23;
     --background: oklch(0.165 0.008 40);
     --foreground: oklch(0.95 0.008 75);
     --card: oklch(0.215 0.01 40);
