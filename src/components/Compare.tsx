@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { createSearch, normalize } from '../search';
 
 const SORTS = { d: 'Самая большая разница, ₽', pc: 'Самая большая разница, %', g: 'По узлам', n: 'По названию' };
 
@@ -34,6 +35,8 @@ function buildRows(): Row[] {
 
 export function Compare({ hidden }: { hidden: boolean }) {
   const rows = useMemo(buildRows, []);
+  const hay = useMemo(() => new Map(rows.map(r => [r.key, normalize(r.name + ' ' + r.group)])), [rows]);
+  const search = useMemo(() => createSearch([...hay.values()]), [hay]);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('d');
 
@@ -49,9 +52,9 @@ export function Compare({ hidden }: { hidden: boolean }) {
   }, [rows]);
 
   const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return rows.filter(r => !s || r.name.toLowerCase().includes(s) || r.group.toLowerCase().includes(s)).sort(sorters[sort]);
-  }, [rows, q, sort]);
+    const p = q.trim() ? search(q) : null;
+    return rows.filter(r => !p || p.test(hay.get(r.key)!)).sort(sorters[sort]);
+  }, [rows, q, sort, hay, search]);
 
   return (
     <section className="mx-auto max-w-[1240px] px-5 pt-7 pb-16" hidden={hidden}>

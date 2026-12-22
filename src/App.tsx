@@ -14,8 +14,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { ThemeSwitch } from './theme';
+import { createSearch, normalize } from './search';
 
 const SORTS: Record<Sort, string> = { n: 'По названию', p: 'Сначала дешёвые', pd: 'Сначала дорогие', drop: 'Сильнее подешевело' };
+const NAMES = ITEMS.map(x => normalize(x.name));
+const HAY = ITEMS.map(x => NAMES[x.i] + ' ' + normalize(x.sub));
+const search = createSearch(HAY);
+
 const SHOP_LIST: [string, string][] = [['all', 'Все магазины'], ...SHOPS.map((s, i) => [String(i), s] as [string, string])];
 const SHOP_ITEMS = Object.fromEntries(SHOP_LIST);
 
@@ -95,7 +100,7 @@ export function App() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const s = q.trim().toLowerCase();
+      const s = q.trim();
       if (s && route.view === 'catalog' && route.group !== '') replace(ALL);
       setQuery(s);
     }, 200);
@@ -110,15 +115,20 @@ export function App() {
     return () => ro.disconnect();
   }, []);
 
+  const parsed = useMemo(() => (query ? search(query) : null), [query]);
+
   const list = useMemo(
     () => ITEMS.filter(x =>
       (related || !x.related) &&
       (shop === '' || x.shop === +shop) &&
       (!multi || MATCH_OF.has(x.i)) &&
       (!drops || cheaper(x)) &&
-      (!query || x.name.toLowerCase().includes(query) || x.sub.toLowerCase().includes(query))),
-    [query, shop, multi, related, drops],
+      (!parsed || parsed.test(HAY[x.i]))),
+    [parsed, shop, multi, related, drops],
   );
+
+  const rank = useMemo(() => (parsed ? new Map(list.map(x => [x.i, parsed.score(HAY[x.i], NAMES[x.i])])) : null), [parsed, list]);
+  const sorts = parsed ? { ...SORTS, n: 'Сначала точные' } : SORTS;
 
   const tab = (href: string, cur: boolean, label: React.ReactNode) => (
     <Link
@@ -174,18 +184,21 @@ export function App() {
           <Check checked={multi} onChange={setMulti}>Есть в нескольких магазинах</Check>
           <Check checked={drops} onChange={setDrops}>Подешевело</Check>
           <Check checked={related} onChange={setRelated}>Родственные модели (2109, 21099, 2113–2115)</Check>
-          <Select items={SORTS} value={sort} onValueChange={v => v && setSort(v as Sort)}>
+          <Select items={sorts} value={sort} onValueChange={v => v && setSort(v as Sort)}>
             <SelectTrigger className="data-[size=default]:h-10" aria-label="Сортировка"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {Object.entries(SORTS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+              {Object.entries(sorts).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
-          <span className="ml-auto text-sm text-muted-foreground">Найдено {fmt(list.length)} из {fmt(ITEMS.length)}</span>
+          <span className="ml-auto text-sm text-muted-foreground">
+            {parsed?.fixed && <>Ищем «<b className="font-medium text-foreground">{parsed.fixed}</b>» · </>}
+            Найдено {fmt(list.length)} из {fmt(ITEMS.length)}
+          </span>
         </div>
       </div>
       {cat.compared && <Compare hidden={!compare} />}
       {route.view === 'list' && <ListView hidden={false} share={route.share} />}
-      <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} searching={!!query} nav={cat.nav} wide={wide} hidden={away} />
+      <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} rank={rank} nav={cat.nav} wide={wide} hidden={away} />
       <footer className="no-print border-t">
         <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 text-xs text-muted-foreground">
           Пометка «2108 в названии» — модель прямо указана в наименовании товара (у Интерком-Л — в названии или в

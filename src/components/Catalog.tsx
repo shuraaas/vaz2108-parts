@@ -16,7 +16,7 @@ type Props = {
   group: string | null;
   sub: string | null;
   sort: Sort;
-  searching: boolean;
+  rank: Map<number, number> | null;
   nav: string;
   wide: boolean;
   hidden: boolean;
@@ -61,7 +61,7 @@ const H2 = ({ children, n }: { children: ReactNode; n?: number }) => (
   </h2>
 );
 
-export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wide, hidden }: Props) {
+export function Catalog({ list, group: routeGroup, sub, sort, rank, nav, wide, hidden }: Props) {
   const grouped = useMemo(() => groupItems(list), [list]);
   const names = useMemo(() => [...grouped.keys()].sort(byRank), [grouped]);
   const group = routeGroup === null ? names[0] ?? '' : routeGroup;
@@ -100,7 +100,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
       return n;
     });
 
-  const cmp = comparators[sort];
+  const cmp = rank && sort === 'n' ? (a: Item, b: Item) => (rank.get(b.i) ?? 0) - (rank.get(a.i) ?? 0) || comparators.n(a, b) : comparators[sort];
   let left = lim;
   let total = 0;
   const grid = (items: Item[]) => {
@@ -118,7 +118,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, searching, nav, wi
   if (!list.length) {
     body = <p className="py-10 text-muted-foreground">Ничего не нашлось. Попробуйте другое слово или снимите фильтры.</p>;
   } else if (group === '') {
-    head = <H2 n={list.length}>{searching ? 'Результаты поиска' : 'Все категории'}</H2>;
+    head = <H2 n={list.length}>{rank ? 'Результаты поиска' : 'Все категории'}</H2>;
     body = names.map(k => {
       const s = grouped.get(k);
       if (!(left > 0 || !total)) {
