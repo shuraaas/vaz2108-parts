@@ -5,6 +5,7 @@ import { ListView } from './components/ListView';
 import { ScrollTop } from './components/ScrollTop';
 import { ItemDialog } from './components/ItemDialog';
 import { LogView, dueCount, useLogReminder } from './components/LogView';
+import { ShopsView } from './components/ShopsView';
 import { useLog } from './service';
 import { useList } from './list';
 import { ShopBadge } from './components/Card';
@@ -89,7 +90,8 @@ export function App() {
   const compare = route.view === 'compare';
   const listView = route.view === 'list';
   const logView = route.view === 'log';
-  const away = compare || listView || logView;
+  const shopsView = route.view === 'shops';
+  const away = compare || listView || logView || shopsView;
   const { log } = useLog();
   const due = useMemo(() => dueCount(log), [log]);
   useLogReminder();
@@ -182,6 +184,7 @@ export function App() {
             {tab('/', !away, 'Каталог')}
             {tab('/compare', compare, 'Сравнение цен')}
             {tab('/log', logView, <>Журнал ТО{due > 0 && <Badge className="bg-warn text-white">{due}</Badge>}</>)}
+            {tab('/shops', shopsView, 'Магазины')}
             {tab('/list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
           </nav>
           <div className="flex flex-wrap items-center gap-2">
@@ -247,6 +250,7 @@ export function App() {
       {cat.compared && <Compare hidden={!compare} />}
       {route.view === 'list' && <ListView hidden={false} share={route.share} />}
       {logView && <LogView hidden={false} />}
+      {shopsView && <ShopsView hidden={false} />}
       <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} rank={rank} nav={cat.nav} wide={wide} hidden={away} />
       <footer className="no-print border-t">
         <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 text-xs text-muted-foreground">
