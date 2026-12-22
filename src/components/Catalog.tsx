@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDownIcon } from 'lucide-react';
 import { Card } from './Card';
 import { Tree, type TreeGroup } from './Tree';
+import { OTHER } from '../taxonomy';
 
 export type Sort = 'n' | 'p' | 'pd' | 'drop';
 
@@ -46,7 +47,7 @@ function groupItems(list: Item[]): Groups {
 }
 
 const subsOf = (subs: Map<string, Item[]> | undefined) =>
-  [...(subs ?? [])].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'ru'));
+  [...(subs ?? [])].sort((a, b) => +(a[0] === OTHER) - +(b[0] === OTHER) || b[1].length - a[1].length || a[0].localeCompare(b[0], 'ru'));
 
 const count = (subs: Map<string, Item[]> | undefined) => {
   let n = 0;
