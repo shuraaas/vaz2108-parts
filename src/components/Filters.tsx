@@ -31,12 +31,16 @@ function Section({ title, n = 0, children }: { title: string; n?: number; childr
   const [open, setOpen] = useState(n > 0);
   return (
     <section className="border-b last:border-0">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 py-2.5 text-left text-sm font-semibold">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="group/sec -mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] cursor-pointer items-center gap-2 rounded-md px-1.5 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-muted hover:text-primary">
         <span className="flex-1">{title}</span>
         {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">{n}</span>}
-        <ChevronDownIcon className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
+        <ChevronDownIcon className={cn('size-4 text-muted-foreground transition-transform duration-300 group-hover/sec:text-primary', open && 'rotate-180')} />
       </button>
-      {open && <div className="pb-4">{children}</div>}
+      <div className={cn('grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none', open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')} inert={!open}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="pb-4">{children}</div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -95,7 +99,7 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
         ))}
         {!shown.length && <p className="px-1.5 py-1 text-sm text-muted-foreground">Не нашлось</p>}
         {!bq && brands.length > TOP && (
-          <button type="button" onClick={() => setAll(!all)} className="mt-1 px-1.5 text-sm text-primary hover:underline">
+          <button type="button" onClick={() => setAll(!all)} className="mt-1 cursor-pointer px-1.5 text-sm text-primary hover:underline">
             {all ? 'Свернуть' : `Показать все (${brands.length})`}
           </button>
         )}
@@ -114,7 +118,7 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
 
 function Chip({ onRemove, children }: { onRemove: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onRemove} className="inline-flex h-8 flex-none items-center gap-1.5 rounded-full border bg-card pr-2 pl-3 text-[13px] transition-colors hover:border-primary/50">
+    <button type="button" onClick={onRemove} className="inline-flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-full border bg-card pr-2 pl-3 text-[13px] transition-colors hover:border-primary/50">
       {children}
       <XIcon className="size-3.5 text-muted-foreground" />
     </button>
@@ -137,7 +141,7 @@ export function FilterChips({ f, set, reset }: { f: Filters; set: Set; reset: ()
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-wrap">
       {chips}
-      <button type="button" onClick={reset} className="h-8 flex-none px-2 text-[13px] text-primary hover:underline">Сбросить всё</button>
+      <button type="button" onClick={reset} className="h-8 flex-none cursor-pointer px-2 text-[13px] text-primary hover:underline">Сбросить всё</button>
     </div>
   );
 }
