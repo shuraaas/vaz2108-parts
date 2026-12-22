@@ -33,7 +33,14 @@ export function setupPwa() {
   link('icon', asset('icon-192.png'), { type: 'image/png' });
   link('apple-touch-icon', asset('apple-touch-icon.png'));
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    addEventListener('load', () => navigator.serviceWorker.register(asset('sw.js')).catch(() => {}));
+    const register = () => navigator.serviceWorker.register(asset('sw.js')).catch(() => {});
+    if (document.readyState === 'complete') register();
+    else addEventListener('load', register);
+    navigator.serviceWorker.ready.then(async reg => {
+      await import('./components/ShopsView').catch(() => {});
+      const urls = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.includes('/assets/'));
+      reg.active?.postMessage({ type: 'cache', urls });
+    });
   }
 }
 

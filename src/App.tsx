@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Catalog, type Sort } from './components/Catalog';
 import { Compare } from './components/Compare';
 import { ListView } from './components/ListView';
 import { ScrollTop } from './components/ScrollTop';
 import { ItemDialog } from './components/ItemDialog';
 import { LogView, dueCount, useLogReminder } from './components/LogView';
-import { ShopsView } from './components/ShopsView';
 import { useLog } from './service';
 import { useList } from './list';
 import { ShopBadge } from './components/Card';
@@ -22,6 +21,8 @@ import { ThemeSwitch } from './theme';
 import { InstallButton, OfflineBadge, OfflinePhotos } from './components/Offline';
 import { createSearch, normalize } from './search';
 import { brandOf } from './brands';
+
+const ShopsView = lazy(() => import('./components/ShopsView').then(m => ({ default: m.ShopsView })));
 
 const SORTS: Record<Sort, string> = { n: 'По названию', p: 'Сначала дешёвые', pd: 'Сначала дорогие', drop: 'Сильнее подешевело' };
 const NAMES = ITEMS.map(x => normalize(x.name));
@@ -250,7 +251,11 @@ export function App() {
       {cat.compared && <Compare hidden={!compare} />}
       {route.view === 'list' && <ListView hidden={false} share={route.share} />}
       {logView && <LogView hidden={false} />}
-      {shopsView && <ShopsView hidden={false} />}
+      {shopsView && (
+        <Suspense fallback={<p className="mx-auto max-w-[1240px] px-5 py-10 text-muted-foreground">Загружаю карту…</p>}>
+          <ShopsView hidden={false} />
+        </Suspense>
+      )}
       <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} rank={rank} nav={cat.nav} wide={wide} hidden={away} />
       <footer className="no-print border-t">
         <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 text-xs text-muted-foreground">
