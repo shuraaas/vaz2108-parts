@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { SearchIcon, XIcon } from 'lucide-react';
+import { ChevronDownIcon, SearchIcon, XIcon } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -27,11 +27,16 @@ const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== 
 
 type Set = (p: Partial<Filters>) => void;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, n = 0, children }: { title: string; n?: number; children: ReactNode }) {
+  const [open, setOpen] = useState(n > 0);
   return (
-    <section className="border-b py-4 first:pt-1 last:border-0">
-      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
-      {children}
+    <section className="border-b last:border-0">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 py-2.5 text-left text-sm font-semibold">
+        <span className="flex-1">{title}</span>
+        {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">{n}</span>}
+        <ChevronDownIcon className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && <div className="pb-4">{children}</div>}
     </section>
   );
 }
@@ -61,14 +66,14 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
 
   return (
     <div>
-      <Section title="Цена, ₽">
+      <Section title="Цена, ₽" n={+(num(f.pmin) !== null) + +(num(f.pmax) !== null)}>
         <div className="flex items-center gap-2">
           <Input inputMode="numeric" value={f.pmin} onChange={e => set({ pmin: e.target.value.replace(/[^\d\s]/g, '') })} placeholder="от" aria-label="Цена от" className="h-9" />
           <span className="text-muted-foreground">–</span>
           <Input inputMode="numeric" value={f.pmax} onChange={e => set({ pmax: e.target.value.replace(/[^\d\s]/g, '') })} placeholder="до" aria-label="Цена до" className="h-9" />
         </div>
       </Section>
-      <Section title="Магазин">
+      <Section title="Магазин" n={f.shops.length}>
         {SHOPS.map((s, i) => (
           <Row key={s} checked={f.shops.includes(i)} onChange={() => set({ shops: toggle(f.shops, i) })} n={shopCounts[i]}>
             <span className="size-2.5 flex-none rounded-full" style={{ background: SHOP_COLORS[i] }} />
@@ -76,7 +81,7 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
           </Row>
         ))}
       </Section>
-      <Section title="Производитель">
+      <Section title="Производитель" n={f.brands.length}>
         {brandCounts.length > TOP && (
           <div className="relative mb-1.5">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -95,7 +100,7 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
           </button>
         )}
       </Section>
-      <Section title="Дополнительно">
+      <Section title="Дополнительно" n={+f.stock + +f.drops + +f.multi + +!f.related}>
         <Row checked={f.stock} onChange={v => set({ stock: v })}>В наличии</Row>
         <Row checked={f.drops} onChange={v => set({ drops: v })}>Подешевело</Row>
         <Row checked={f.multi} onChange={v => set({ multi: v })}>Есть в нескольких магазинах</Row>
