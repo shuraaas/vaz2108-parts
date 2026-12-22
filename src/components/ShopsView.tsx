@@ -75,6 +75,7 @@ function ShopMap({ spots, active, onPick }: { spots: Spot[]; active: string | nu
       })
         .bindTooltip(`<b>${SHOPS[s.shop]}</b><br>${s.addr}`, { direction: 'top', offset: [0, -8] })
         .on('click', () => onPick(s.key))
+        .on('tooltipopen', () => marks.current.forEach((o, k) => k !== s.key && o.closeTooltip()))
         .addTo(m);
       marks.current.set(s.key, mk);
     }
@@ -82,7 +83,10 @@ function ShopMap({ spots, active, onPick }: { spots: Spot[]; active: string | nu
   }, [spots, onPick]);
 
   useEffect(() => {
-    marks.current.forEach((mk, k) => mk.setStyle({ weight: k === active ? 4 : 2, color: k === active ? '#111' : '#fff' }));
+    marks.current.forEach((mk, k) => {
+      mk.setStyle({ weight: k === active ? 4 : 2, color: k === active ? '#111' : '#fff' });
+      if (k !== active) mk.closeTooltip();
+    });
     const mk = active && marks.current.get(active);
     if (mk) {
       mk.bringToFront().openTooltip();
