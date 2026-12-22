@@ -31,10 +31,10 @@ function Section({ title, n = 0, children }: { title: string; n?: number; childr
   const [open, setOpen] = useState(n > 0);
   return (
     <section className="border-b last:border-0">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="group/sec -mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] cursor-pointer items-center gap-2 rounded-md px-1.5 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-muted hover:text-primary">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="group/sec -mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] cursor-pointer items-center gap-2 rounded-md px-1.5 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-muted">
         <span className="flex-1">{title}</span>
         {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">{n}</span>}
-        <ChevronDownIcon className={cn('size-4 text-muted-foreground transition-transform duration-300 group-hover/sec:text-primary', open && 'rotate-180')} />
+        <ChevronDownIcon className={cn('size-4 text-muted-foreground transition-transform duration-300 group-hover/sec:text-foreground', open && 'rotate-180')} />
       </button>
       <div className={cn('grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none', open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')} inert={!open}>
         <div className="min-h-0 overflow-hidden">

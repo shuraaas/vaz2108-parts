@@ -13,7 +13,8 @@ import { ItemLink } from './ItemDialog';
 const T = 128;
 
 export const ShopBadge = ({ shop, className }: { shop: number; className?: string }) => (
-  <Badge className={cn('border-transparent text-white', className)} style={{ background: SHOP_COLORS[shop] }}>
+  <Badge variant="outline" className={cn('gap-1.5 bg-card font-normal text-muted-foreground', className)}>
+    <span className="size-1.5 rounded-full" style={{ background: SHOP_COLORS[shop] }} />
     {SHOPS[shop]}
   </Badge>
 );
@@ -97,7 +98,7 @@ export function AddButton({ item }: { item: Item }) {
     return <Button variant="outline" size="sm" className="mt-auto w-full" onClick={() => set(item.id, 1)}>В список</Button>;
   }
   return (
-    <div className="mt-auto flex items-center justify-between rounded-lg border border-primary bg-primary/10">
+    <div className="mt-auto flex items-center justify-between rounded-lg border bg-muted">
       <Button variant="ghost" size="icon" onClick={() => set(item.id, q - 1)} aria-label="Меньше"><MinusIcon /></Button>
       <Link to="/list" className="text-xs font-medium hover:underline">в списке: {q}</Link>
       <Button variant="ghost" size="icon" onClick={() => set(item.id, q + 1)} aria-label="Больше"><PlusIcon /></Button>

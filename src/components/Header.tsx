@@ -22,11 +22,11 @@ const Dot = ({ n, className }: { n: number; className?: string }) =>
 
 export const Header = forwardRef<HTMLElement, Props>(function Header({ page, q, setQ, due, basket }, ref) {
   return (
-    <header ref={ref} id="tools" className="topbar no-print sticky top-0 z-30 text-white">
+    <header ref={ref} id="tools" className="topbar no-print sticky top-0 z-30">
       <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:h-16">
         <Link to="/" className="flex flex-none items-center gap-2 font-heading font-bold" aria-label="Запчасти для ВАЗ 2108, главная">
-          <span className="grid h-9 place-items-center rounded-lg bg-primary px-2 text-[15px] leading-none tracking-tight">2108</span>
-          <span className="leading-tight max-md:hidden">Запчасти<br /><span className="text-xs font-medium text-white/60">Челябинск</span></span>
+          <span className="grid h-9 place-items-center rounded-lg bg-primary px-2 text-[15px] leading-none tracking-tight text-primary-foreground">2108</span>
+          <span className="leading-tight max-md:hidden">Запчасти<br /><span className="text-xs font-medium text-muted-foreground">Челябинск</span></span>
         </Link>
         <form role="search" className="relative min-w-0 flex-1" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -37,7 +37,7 @@ export const Header = forwardRef<HTMLElement, Props>(function Header({ page, q, 
             enterKeyHint="search"
             placeholder="Поиск: амортизатор, ШРУС, фара…"
             aria-label="Поиск по каталогу"
-            className="h-10 w-full rounded-full border-0 bg-background pr-9 pl-9 text-base text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-full border bg-muted/50 pr-9 pl-9 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden"
           />
           {q && (
             <button type="button" onClick={() => setQ('')} aria-label="Очистить поиск" className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted">
@@ -47,18 +47,18 @@ export const Header = forwardRef<HTMLElement, Props>(function Header({ page, q, 
         </form>
         <nav className="flex items-center gap-1 max-lg:hidden">
           {NAV.slice(1, 4).map(([p, href, label]) => (
-            <Link key={p} to={href} aria-current={page === p ? 'page' : undefined} className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white', page === p && 'bg-white/15 text-white')}>
+            <Link key={p} to={href} aria-current={page === p ? 'page' : undefined} className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', page === p && 'bg-muted text-foreground')}>
               {label}{p === 'log' && <Dot n={due} className="bg-warn text-white" />}
             </Link>
           ))}
         </nav>
         <InstallButton />
-        <Link to="/list" aria-label={`Мой список${basket ? `: ${basket}` : ''}`} aria-current={page === 'list' ? 'page' : undefined} className={cn('relative inline-flex h-10 flex-none items-center gap-2 rounded-full px-2.5 text-sm transition-colors hover:bg-white/10 max-lg:hidden', page === 'list' && 'bg-white/15')}>
+        <Link to="/list" aria-label={`Мой список${basket ? `: ${basket}` : ''}`} aria-current={page === 'list' ? 'page' : undefined} className={cn('relative inline-flex h-10 flex-none items-center gap-2 rounded-full px-2.5 text-sm transition-colors hover:bg-muted max-lg:hidden', page === 'list' && 'bg-muted')}>
           <ListChecksIcon className="size-5" />
           <span className="max-xl:hidden">Мой список</span>
           <Dot n={basket} className="bg-primary text-primary-foreground" />
         </Link>
-        <ThemeSwitch className="max-xl:hidden" />
+        <ThemeSwitch tone="light" className="max-xl:hidden" />
       </div>
       <OfflineBadge />
     </header>
@@ -72,7 +72,7 @@ export function BottomNav({ page, due, basket }: { page: Page; due: number; bask
         {NAV.map(([p, href, label, Icon]) => {
           const n = p === 'log' ? due : p === 'list' ? basket : 0;
           return (
-            <Link key={p} to={href} aria-current={page === p ? 'page' : undefined} className={cn('relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] text-muted-foreground transition-colors', page === p && 'text-primary')}>
+            <Link key={p} to={href} aria-current={page === p ? 'page' : undefined} className={cn('relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] text-muted-foreground transition-colors', page === p && 'text-foreground')}>
               <span className="relative">
                 <Icon className="size-[22px]" />
                 <Dot n={n} className={cn('absolute -top-1.5 left-3.5', p === 'log' ? 'bg-warn text-white' : 'bg-primary text-primary-foreground')} />

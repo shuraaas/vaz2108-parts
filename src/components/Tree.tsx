@@ -19,9 +19,9 @@ type Props = {
 };
 
 const link = 'flex min-h-9 items-center justify-between gap-2.5 rounded-md px-2.5 py-1.5 text-sm leading-tight hover:bg-muted';
-const on = 'bg-primary/12 text-primary hover:bg-primary/18 shadow-[inset_3px_0_0] shadow-primary';
+const on = 'bg-muted text-foreground';
 const Count = ({ n, active }: { n: number; active?: boolean }) => (
-  <em className={cn('flex-none text-xs not-italic tabular-nums', active ? 'text-primary' : 'text-muted-foreground')}>{fmt(n)}</em>
+  <em className={cn('flex-none text-xs not-italic tabular-nums', active ? 'text-foreground' : 'text-muted-foreground')}>{fmt(n)}</em>
 );
 
 export function Tree({ groups, total, group, sub, open, onToggle }: Props) {
@@ -44,7 +44,7 @@ export function Tree({ groups, total, group, sub, open, onToggle }: Props) {
               </CollapsibleTrigger>
               <Link
                 to={catHref(g.name)}
-                className={cn(link, 'flex-1 font-semibold', active ? on : cur && 'text-primary')}
+                className={cn(link, 'flex-1 font-semibold', active ? on : cur && 'text-foreground')}
                 aria-current={cur || undefined}
               >
                 {g.name}<Count n={g.total} active={active} />

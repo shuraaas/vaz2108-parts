@@ -11,7 +11,7 @@ export function InstallButton() {
     <button
       type="button"
       onClick={install}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-sm text-white/80 transition-colors hover:border-white/35 hover:text-white"
+      className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       aria-label="Установить приложение"
     >
       <DownloadIcon className="size-4" /><span className="max-sm:hidden">Установить</span>
@@ -23,7 +23,7 @@ export function OfflineBadge() {
   const online = useOnline();
   if (online) return null;
   return (
-    <p role="status" className="flex items-center justify-center gap-1.5 bg-warn px-4 py-1 text-xs font-medium text-white">
+    <p role="status" className="flex items-center justify-center gap-1.5 border-t bg-muted px-4 py-1 text-xs text-muted-foreground">
       <WifiOffIcon className="size-4" />Нет сети · показаны цены на {fmtDate(META.updated)}
     </p>
   );
