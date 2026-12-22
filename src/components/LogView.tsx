@@ -84,7 +84,7 @@ function WorkCard({ s, log, onDone }: { s: Status; log: Log; onDone: () => void 
       </p>
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         <Button variant="outline" size="sm" onClick={onDone}><CheckIcon />Сделано сегодня</Button>
-        {s.work.buy && <Button variant="ghost" size="sm" render={<Link to={catHref(...s.work.buy)} />}>Запчасти</Button>}
+        {s.work.buy && <Button variant="ghost" size="sm" nativeButton={false} render={<Link to={catHref(...s.work.buy)} />}>Запчасти</Button>}
       </div>
     </Card>
   );
