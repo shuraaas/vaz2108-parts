@@ -4,6 +4,8 @@ import { Compare } from './components/Compare';
 import { ListView } from './components/ListView';
 import { ScrollTop } from './components/ScrollTop';
 import { ItemDialog } from './components/ItemDialog';
+import { LogView, dueCount, useLogReminder } from './components/LogView';
+import { useLog } from './service';
 import { useList } from './list';
 import { ShopBadge } from './components/Card';
 import { ITEMS, MATCH_OF, META, SHOPS, byRank, cheaper, fmt, fmtDate, type Item } from './data';
@@ -85,7 +87,11 @@ export function App() {
   const { route, nav, replace } = useRoute();
   const compare = route.view === 'compare';
   const listView = route.view === 'list';
-  const away = compare || listView;
+  const logView = route.view === 'log';
+  const away = compare || listView || logView;
+  const { log } = useLog();
+  const due = useMemo(() => dueCount(log), [log]);
+  useLogReminder();
   const { list: basket } = useList();
   const basketCount = Object.values(basket).reduce((s, q) => s + q, 0);
   const wide = useMedia('(min-width:901px)');
@@ -174,6 +180,7 @@ export function App() {
           <nav className="flex flex-wrap gap-1.5">
             {tab('/', !away, 'Каталог')}
             {tab('/compare', compare, 'Сравнение цен')}
+            {tab('/log', logView, <>Журнал ТО{due > 0 && <Badge className="bg-warn text-white">{due}</Badge>}</>)}
             {tab('/list', listView, <>Мой список{basketCount > 0 && <Badge className="bg-white text-primary">{basketCount}</Badge>}</>)}
           </nav>
           <ThemeSwitch />
@@ -234,6 +241,7 @@ export function App() {
       </div>
       {cat.compared && <Compare hidden={!compare} />}
       {route.view === 'list' && <ListView hidden={false} share={route.share} />}
+      {logView && <LogView hidden={false} />}
       <Catalog list={list} group={cat.group} sub={cat.sub} sort={sort} rank={rank} nav={cat.nav} wide={wide} hidden={away} />
       <footer className="no-print border-t">
         <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 text-xs text-muted-foreground">

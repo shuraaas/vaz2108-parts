@@ -4,6 +4,7 @@ import { ITEMS } from './data';
 
 export type Route =
   | { view: 'compare' }
+  | { view: 'log' }
   | { view: 'list'; share: string | null }
   | { view: 'catalog'; group: string | null; sub: string | null };
 
@@ -41,6 +42,7 @@ export const catHref = (group: string, sub?: string) =>
 export function parsePath(pathname: string, search: string): Route {
   const parts = pathname.split('/').filter(Boolean);
   if (parts[0] === 'compare') return { view: 'compare' };
+  if (parts[0] === 'log') return { view: 'log' };
   if (parts[0] === 'list') return { view: 'list', share: new URLSearchParams(search).get('share') };
   if (parts[0] !== 'catalog') return { view: 'catalog', group: null, sub: null };
   if (!parts[1]) return { view: 'catalog', group: '', sub: null };
