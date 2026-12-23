@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetClose, SheetContent } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { ArrowUpDownIcon, ChevronRightIcon, LayoutListIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { CarScheme } from './CarScheme';
 import { Card, Photo } from './Card';
 import { Tree, type TreeGroup } from './Tree';
 import { OTHER } from '../taxonomy';
@@ -174,7 +175,7 @@ export function Catalog({ list, group: routeGroup, sub, sort, sorts, onSort, ran
   const subs = grouped.get(group);
 
   if (home) {
-    body = list.length ? <Tiles grouped={grouped} names={names} /> : <p className="py-10 text-muted-foreground">Ничего не нашлось. Снимите часть фильтров.</p>;
+    body = list.length ? <><CarScheme countOf={(g, s) => (s ? (grouped.get(g)?.get(s)?.length ?? 0) : count(grouped.get(g)))} /><Tiles grouped={grouped} names={names} /></> : <p className="py-10 text-muted-foreground">Ничего не нашлось. Снимите часть фильтров.</p>;
   } else if (!list.length) {
     title = rank ? 'Результаты поиска' : group || 'Все товары';
     body = <p className="py-10 text-muted-foreground">Ничего не нашлось. Попробуйте другое слово или снимите фильтры.</p>;
