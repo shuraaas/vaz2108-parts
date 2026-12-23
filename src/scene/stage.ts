@@ -144,7 +144,12 @@ export function createStage(host: HTMLElement, car: Record<NodeId, Detail[]>, ev
   sun.shadow.radius = 7;
   const fill = new THREE.DirectionalLight(0xe4ecff, 0.9);
   fill.position.set(3.5, 2.2, -4);
-  scene.add(sun, sun.target, fill);
+  const flanks = [-1, 1].map(k => {
+    const l = new THREE.DirectionalLight(0xffffff, 0.75);
+    l.position.set(-1, 1.1, k * 5);
+    return l;
+  });
+  scene.add(sun, sun.target, fill, ...flanks);
 
   let armed = false;
   const onWheel = (e: WheelEvent) => {
@@ -408,17 +413,19 @@ function studio() {
     for (let x = 0; x < w; x++) {
       const turn = ((x + 0.5) / w) * 360;
       const hill = 3 + 2.2 * Math.sin((turn * Math.PI) / 60) + 1.4 * Math.sin((turn * Math.PI) / 23);
-      const sky = 0.3 + 0.55 * Math.exp(-Math.max(up, 0) / 12) + 0.1 * step(50, 90, up);
+      const sky = 0.26 + 0.2 * Math.exp(-Math.max(up, 0) / 12) + 0.1 * step(50, 90, up);
       const earth = 0.1 + 0.12 * step(-60, -4, up);
       const land = 0.09;
       const v = up < 0 ? earth : mixed(land, sky, step(hill - 0.8, hill + 0.8, up));
       const side = Math.abs(((turn + 45) % 90) - 45);
       const box = step(38, 42, up) * (1 - step(58, 62, up)) * (1 - step(26, 30, side)) * 1.5;
+      const flank = Math.abs((turn % 180) - 90);
+      const band = step(17, 25, up) * (1 - step(31, 37, up)) * (1 - step(48, 66, flank)) * 2.1;
       const cool = up > hill ? step(0, 60, up) * 0.07 : 0;
       const i = (y * w + x) * 4;
-      data[i] = THREE.DataUtils.toHalfFloat(v * (1 - cool) + box);
-      data[i + 1] = THREE.DataUtils.toHalfFloat(v * (1 - cool * 0.4) + box);
-      data[i + 2] = THREE.DataUtils.toHalfFloat(v * (1 + cool) + box);
+      data[i] = THREE.DataUtils.toHalfFloat(v * (1 - cool) + box + band);
+      data[i + 1] = THREE.DataUtils.toHalfFloat(v * (1 - cool * 0.4) + box + band);
+      data[i + 2] = THREE.DataUtils.toHalfFloat(v * (1 + cool) + box + band);
       data[i + 3] = THREE.DataUtils.toHalfFloat(1);
     }
   }

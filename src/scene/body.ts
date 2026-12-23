@@ -14,7 +14,7 @@ export const REAR = WHEELBASE;
 export const BOTH = [-1, 1];
 
 const WIDTH: [number, number, number, number][] = [
-  [0, 0.715, 0.2, 0.2], [0.25, 0.766, 0.18, 0.18], [0.417, 0.795, 0.15, 0.07], [0.6, 0.806, 0.03, 0.03], [0.724, 0.807, -0.01, -0.2], [0.91, 0.755, -0.34, -0.4], [1.37, 0.56, -0.44, -0.44],
+  [0, 0.715, 0.2, 0.2], [0.25, 0.76, 0.2, 0.2], [0.417, 0.796, 0.23, 0.05], [0.6, 0.806, 0.05, 0.05], [0.724, 0.812, 0.04, -0.2], [0.91, 0.755, -0.34, -0.4], [1.37, 0.56, -0.44, -0.44],
 ];
 
 function halfWidth(x: number, y: number) {
@@ -38,7 +38,7 @@ function warp(x: number, y: number, z: number, t: number, crown: number): THREE.
 
 const CORNERS: [string, number, number, number][] = [
   ['N0', 152, 268, 0], ['N1', 152, 250, 0.03], ['N2', 158, 228, 0.03], ['N3', 176, 215, 0.032], ['SEAM', 196, 211, 0.03], ['H1', 260, 202, 0.15], ['COWL', 350, 188, 0.02],
-  ['RF', 466, 113, 0.035], ['R1', 480, 111, 0.03], ['R2', 600, 109, 0.3], ['R3', 735, 118, 0.035], ['RB', 750, 126, 0.035], ['HB', 862, 196, 0.03], ['T1', 878, 206, 0.028], ['T2', 881, 235, 0.06], ['T3', 879, 268, 0],
+  ['RF', 466, 113, 0.035], ['R1', 480, 111, 0.03], ['R2', 600, 109, 0.3], ['R3', 735, 118, 0.035], ['RB', 750, 126, 0.035], ['HB', 862, 196, 0.03], ['T1', 878, 213, 0.03], ['T2', 881, 235, 0.06], ['T3', 879, 268, 0],
 ];
 const { line: LINE, len: LEN, at: AT } = (() => {
   const line: P2[] = [], marks: Record<string, number> = {};
@@ -185,16 +185,19 @@ function rounded(pts: P2[], d: number): P2[] {
 
 const ARCH_F = arc(285, 314, 65).filter(([x, y]) => x > 0 || y > 0.47);
 const ARCH_R = arc(751, 314, 65).filter(([x, y]) => x < WHEELBASE || y > 0.45);
-const HINGE: P2[] = [px(381, 206), px(377, 260), px(382, 312)];
-const FENDER: P2[] = [...rim(AT.SEAM, AT.COWL), px(367, 197), ...HINGE, px(383, 321), px(352, 321), ...[...ARCH_F].reverse(), px(196, 281)];
-const DOOR: P2[] = [px(381, 206), px(398, 190), px(470, 122), px(608, 120), px(614, 200), px(618, 250), px(610, 312), px(382, 312), px(377, 260)];
+const curve = (pts: P2[], n = 24): P2[] => new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p, 0)), false, 'centripetal').getPoints(n).map(p => [p.x, p.y]);
+const HINGE = curve([px(378, 201), px(377, 235), px(378, 280), px(380.5, 304), px(383, 310), px(388, 312.5)]);
+const LATCH = curve([px(600, 312.5), px(607, 310), px(611, 303), px(617, 270), px(618.5, 238), px(613, 200), px(608, 121)]);
+const PILLAR_EDGE: P2[] = [px(470, 121), px(388, 187), px(381, 193.5)];
+const FENDER: P2[] = [...rim(AT.SEAM, AT.COWL), px(367, 197), ...HINGE, px(388, 321), px(352, 321), ...[...ARCH_F].reverse(), px(196, 281)];
+const DOOR: P2[] = [...HINGE, ...LATCH, ...PILLAR_EDGE];
 const QUARTER: P2[] = [
-  ...rim(AT.COWL, AT.T3), px(877, 284), ...[...ARCH_R].reverse(), px(684, 323), px(383, 321),
-  px(382, 312), px(610, 312), px(618, 250), px(614, 200), px(608, 120), px(470, 122), px(398, 190), px(381, 206), px(367, 197),
+  ...rim(AT.COWL, AT.T3), px(877, 284), ...[...ARCH_R].reverse(), px(684, 323), px(388, 321), px(388, 312.5),
+  ...LATCH, ...PILLAR_EDGE, px(378, 201), px(367, 197),
 ];
 const MASK: P2[] = [...rim(AT.N0, AT.SEAM), px(196, 268)];
 const LIGHT = { s0: 0.2, s1: 0.8, t0: 0.47, t1: 0.86 };
-const SIGNAL: P2[] = [...rim(nose(LIGHT.s1), nose(LIGHT.s0)), px(178, 223), px(172, 251)];
+const SIGNAL: P2[] = [...rim(nose(LIGHT.s1), nose(LIGHT.s0)), px(178, 221), px(166, 251)];
 const PILLAR: P2[] = [px(609, 121), px(627, 122), px(638, 199), px(615, 200)];
 const SILL: P2[] = [px(354, 313), px(684, 313), px(684, 323), px(352, 321)];
 const CARD: P2[] = [px(392, 202), px(606, 202), px(610, 250), px(604, 300), px(390, 300)];
@@ -271,7 +274,7 @@ const ring = (s0: number, s1: number, t0: number, t1: number, r: number, out = 0
 const GAP = 0.0024;
 const HOOD_T = 0.9, HATCH_SEAM = 0.945;
 const GLASS_T = 0.905, HATCH_T = 0.86;
-const LAMP = { s0: 0.36, s1: 0.78 };
+const LAMP = { s0: 0.53, s1: 0.92 };
 const SCREEN = { a: mix(AT.COWL, AT.RF, 0.07), b: mix(AT.COWL, AT.RF, 0.95) };
 const BACK = { a: mix(AT.RB, AT.HB, 0.08), b: mix(AT.RB, AT.HB, 0.86) };
 
@@ -322,8 +325,8 @@ export const mask = () => [
 export const lightWalls = () => BOTH.flatMap(k => walls(nose(LIGHT.s0), nose(LIGHT.s1), k * LIGHT.t0, k * LIGHT.t1, 0.03));
 export const grilleBack = () => [strip(nose(LIGHT.s0), nose(LIGHT.s1), -GRILLE_T, GRILLE_T, -0.05)];
 export const grilleBars = () => [
-  ...slab(nose(0.36), nose(0.6), -GRILLE_T, GRILLE_T, beak(0.024), 0.03),
-  ...slab(nose(0.735), nose(0.8), -GRILLE_T, GRILLE_T, beak(0.012), 0.03),
+  ...slab(nose(0.36), nose(0.6), -GRILLE_T, GRILLE_T, beak(0.012), 0.03),
+  ...slab(nose(0.735), nose(0.8), -GRILLE_T, GRILLE_T, beak(0.004), 0.03),
   ...[-0.27, -0.135, 0, 0.135, 0.27].flatMap(t => slab(nose(0.2), nose(0.36), t - 0.007, t + 0.007, () => -0.008, 0.04)),
   ...[-0.2, 0, 0.2].flatMap(t => slab(nose(0.6), nose(0.735), t - 0.007, t + 0.007, () => -0.012, 0.04)),
 ];
@@ -353,7 +356,7 @@ const LAMP_MID = (LAMP.s0 + LAMP.s1) / 2;
 export const tailRed = () => lamp(LAMP.s0, LAMP_MID, 0.62, 0.78);
 export const tailDark = () => [...lamp(LAMP.s0, LAMP.s1, 0.46, 0.62), ...lamp(LAMP.s0, LAMP.s1, 0.78, 0.88)];
 export const tailWhite = () => lamp(LAMP_MID, LAMP.s1, 0.62, 0.78);
-export const tailAmber = () => lamp(LAMP.s0, LAMP.s1, 0.88, 1);
+export const tailAmber = () => [...lamp(LAMP.s0, LAMP.s1, 0.88, 1), ...BOTH.map(k => sideMesh([...rim(tail(LAMP.s0), tail(LAMP.s1)), px(862, 262), px(862, 232)], [], k, 0.004))];
 export const tailRims = () => BOTH.flatMap(k => [
   ...[LAMP.s0, LAMP.s1].map(s => crossTop(tail(s), k * 0.46, k, 0.004, 0.002)),
   ...[0.46, 0.62, 0.78, 0.88].map(t => alongTop(tail(LAMP.s0), tail(LAMP.s1), k * t, t === 0.46 ? 0.004 : 0.0018, 0.004)),
@@ -380,19 +383,19 @@ function bumper(center: number, corner: number, dir: number, levels: [number, nu
     ], false, 'centripetal');
     return steps(-1, 1, 0.02).map(s => {
       const p = half.getPoint(Math.abs(s));
-      return new THREE.Vector3(p.x + dir * inset * Math.min(1, (1 - Math.abs(s)) * 2.2), y, Math.sign(s) * (p.z - inset * 0.7));
+      return new THREE.Vector3(p.x + dir * inset * Math.min(1, (1 - Math.abs(s)) * 2.2), y, Math.sign(s) * (p.z - Math.min(inset, 0.045) * 0.7));
     });
   });
   return sheet(rows);
 }
 
-const FACE = (hi: number, step: number, low: number, end: number, dir: number): [number, number, number][] => [
+const FACE = (hi: number, step: number, low: number, end: number, dir: number, tuck: number): [number, number, number][] => [
   [hi - 0.002, 0.09, end], [hi, 0.02, end], [hi - 0.002, 0.012, end], [hi - 0.007, 0.004, end], [hi - 0.016, 0, end], [hi - 0.03, -0.001, end - dir * 0.005], [step + 0.03, -0.001, end - dir * 0.05],
-  [step + 0.012, 0.001, end - dir * 0.054], [step + 0.004, 0.006, end - dir * 0.056], [step, 0.016, end - dir * 0.057], [step - 0.003, 0.026, end - dir * 0.058], [step - 0.012, 0.03, end - dir * 0.06],
-  [low + 0.02, 0.055, end - dir * 0.1], [low + 0.006, 0.06, end - dir * 0.105], [low, 0.072, end - dir * 0.106], [low + 0.002, 0.11, end - dir * 0.106],
+  [step + 0.012, 0.001, end - dir * 0.054], [step + 0.004, 0.006, end - dir * 0.056], [step, 0.02, end - dir * 0.057], [step - 0.004, tuck * 0.8, end - dir * 0.058], [step - 0.014, tuck, end - dir * 0.06],
+  [low + 0.02, tuck + 0.02, end - dir * 0.1], [low + 0.006, tuck + 0.026, end - dir * 0.105], [low, tuck + 0.04, end - dir * 0.106], [low + 0.002, tuck + 0.08, end - dir * 0.106],
 ];
-export const frontBumper = () => bumper(-0.776, -0.645, 1, FACE(0.612, 0.465, 0.35, -0.23, 1));
-export const rearBumper = () => bumper(3.204, 3.1, -1, FACE(0.567, 0.44, 0.33, 2.69, -1));
+export const frontBumper = () => bumper(-0.776, -0.645, 1, FACE(0.62, 0.46, 0.355, -0.23, 1, 0.09));
+export const rearBumper = () => bumper(3.204, 3.1, -1, FACE(0.562, 0.405, 0.325, 2.69, -1, 0.03));
 
 export const handlePoint = (k: number) => side(...px(587, 219), k, 0.012).toArray() as P3;
 export const mirrorPoint = (k: number) => side(...px(404, 191), k, 0.07).toArray() as P3;
