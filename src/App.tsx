@@ -100,13 +100,14 @@ export function App() {
   const core = useMemo(
     () => ITEMS.filter(x =>
       (!f.stock || x.buy) &&
+      (!f.photo || x.sheet >= 0) &&
       (lo === null || x.price >= lo) &&
       (hi === null || x.price <= hi) &&
       (f.related || !x.related) &&
       (!f.multi || MATCH_OF.has(x.i)) &&
       (!f.drops || cheaper(x)) &&
       (!parsed || parsed.test(HAY[x.i]))),
-    [parsed, f.stock, f.related, f.multi, f.drops, lo, hi],
+    [parsed, f.stock, f.photo, f.related, f.multi, f.drops, lo, hi],
   );
   const g = cat.group, sg = cat.sub;
   const inScope = (i: number) => !g || (ITEMS[i].group === g && (!sg || ITEMS[i].sub === sg));

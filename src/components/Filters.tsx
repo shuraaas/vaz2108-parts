@@ -11,17 +11,18 @@ export type Filters = {
   pmin: string;
   pmax: string;
   stock: boolean;
+  photo: boolean;
   multi: boolean;
   drops: boolean;
   related: boolean;
 };
 
-export const NO_FILTERS: Filters = { shops: [], brands: [], pmin: '', pmax: '', stock: false, multi: false, drops: false, related: true };
+export const NO_FILTERS: Filters = { shops: [], brands: [], pmin: '', pmax: '', stock: false, photo: false, multi: false, drops: false, related: true };
 
 export const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(/\s/g, '')) || 0);
 
 export const activeCount = (f: Filters) =>
-  f.shops.length + f.brands.length + +(num(f.pmin) !== null) + +(num(f.pmax) !== null) + +f.stock + +f.multi + +f.drops + +!f.related;
+  f.shops.length + f.brands.length + +(num(f.pmin) !== null) + +(num(f.pmax) !== null) + +f.stock + +f.photo + +f.multi + +f.drops + +!f.related;
 
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
 
@@ -48,7 +49,7 @@ function Section({ title, n = 0, children }: { title: string; n?: number; childr
 function Row({ checked, onChange, n, children }: { checked: boolean; onChange: (v: boolean) => void; n?: number; children: ReactNode }) {
   const off = n === 0 && !checked;
   return (
-    <label className={cn('flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-1.5 text-sm transition-colors hover:bg-muted', off && 'opacity-45')}>
+    <label className={cn('flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1 text-sm transition-colors hover:bg-muted', off && 'opacity-45')}>
       <Checkbox checked={checked} onCheckedChange={v => onChange(!!v)} />
       <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
       {n !== undefined && <em className="text-xs not-italic text-muted-foreground tabular-nums">{fmt(n)}</em>}
@@ -106,8 +107,9 @@ export function FilterPanel({ f, set, shopCounts, brandCounts }: { f: Filters; s
           </button>
         )}
       </Section>
-      <Section title="Дополнительно" n={+f.stock + +f.drops + +f.multi + +!f.related}>
+      <Section title="Дополнительно" n={+f.stock + +f.photo + +f.drops + +f.multi + +!f.related}>
         <Row checked={f.stock} onChange={v => set({ stock: v })}>В наличии</Row>
+        <Row checked={f.photo} onChange={v => set({ photo: v })}>С фото</Row>
         <Row checked={f.drops} onChange={v => set({ drops: v })}>Подешевело</Row>
         <Row checked={f.multi} onChange={v => set({ multi: v })}>Есть в нескольких магазинах</Row>
         <Row checked={f.related} onChange={v => set({ related: v })}>
@@ -135,6 +137,7 @@ export function FilterChips({ f, set, reset }: { f: Filters; set: Set; reset: ()
     lo !== null && <Chip key="lo" onRemove={() => set({ pmin: '' })}>от {fmt(lo)} ₽</Chip>,
     hi !== null && <Chip key="hi" onRemove={() => set({ pmax: '' })}>до {fmt(hi)} ₽</Chip>,
     f.stock && <Chip key="st" onRemove={() => set({ stock: false })}>В наличии</Chip>,
+    f.photo && <Chip key="ph" onRemove={() => set({ photo: false })}>С фото</Chip>,
     f.drops && <Chip key="dr" onRemove={() => set({ drops: false })}>Подешевело</Chip>,
     f.multi && <Chip key="mu" onRemove={() => set({ multi: false })}>В нескольких магазинах</Chip>,
     !f.related && <Chip key="re" onRemove={() => set({ related: true })}>Без родственных моделей</Chip>,

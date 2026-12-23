@@ -7,9 +7,10 @@ const history = rd('../data/history.json', {});
 const meta = rd('../data/meta.json', { updated: '2026-12-17', shops: [] });
 const ORIGINS = ['https://chelyab.baza-vaza.ru', 'https://xn----8sbbndaczvf9e5e.xn--p1ai', 'https://planetavto.ru', 'https://interkom-l.ru', 'https://avtoshop74.ru', 'https://cs20.ru'];
 const short = (url, shop) => (ORIGINS[shop] && url.startsWith(ORIGINS[shop] + '/') ? url.slice(ORIGINS[shop].length) : url);
+const noPhoto = new Set(rd('../data/no-photo.json', []));
 const hist = {};
 const items = rows.map((r, i) => {
-  const [s, c] = sm[r.id] || [-1, -1];
+  const [s, c] = (!noPhoto.has(r.id) && sm[r.id]) || [-1, -1];
   const h = history[r.id] || [];
   if (h.length > 1) hist[i] = h;
   const prev = h.length > 1 ? h[h.length - 2][1] : 0;
