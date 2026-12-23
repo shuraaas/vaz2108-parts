@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { covers, layerOf, parsePick, type LayerId, type NodeId, type PickKey } from '../scheme';
-import type { Detail, LampId, Tone } from './car';
+import type { Detail, HingeId, LampId, Shape, Tone } from './car';
 
-export type View = { off: LayerId[]; xray: boolean; solo: boolean; hot: PickKey | null; picked: PickKey | null; lamps: LampId[] };
+export type View = { off: LayerId[]; xray: boolean; solo: boolean; hot: PickKey | null; picked: PickKey | null; lamps: LampId[]; open: OpenId[] };
+export type OpenId = 'doors' | 'hood' | 'hatch';
 export type Events = {
   onHover: (key: PickKey | null) => void;
   onPoint: (x: number, y: number) => void;
@@ -22,7 +23,8 @@ type Item = {
   bodyOnly: boolean;
   group: THREE.Group;
   meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[];
-  edges: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null;
+  edges: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>[];
+  leaves: { hinge: HingeId; group: THREE.Group }[];
   center: THREE.Vector3;
   radius: number;
   ghost: boolean;
@@ -61,6 +63,12 @@ const HALOS: Halo[] = [-1, 1].flatMap(k => [
   { lamp: 'position', node: 'taillight', index: 0, at: [3.12, 0.648, k * 0.52], out: [1, 0, 0], size: 0.62, color: 0xff2412, power: 0.65 },
 ]);
 const BLINK = 340;
+const HINGES: Record<HingeId, { by: OpenId; at: THREE.Vector3; axis: THREE.Vector3; angle: number }> = {
+  hood: { by: 'hood', at: new THREE.Vector3(0.355, 0.95, 0), axis: new THREE.Vector3(0, 0, 1), angle: -0.85 },
+  hatch: { by: 'hatch', at: new THREE.Vector3(2.405, 1.3, 0), axis: new THREE.Vector3(0, 0, 1), angle: 1.25 },
+  left: { by: 'doors', at: new THREE.Vector3(0.487, 0, 0.8), axis: new THREE.Vector3(0, 1, 0), angle: -1.1 },
+  right: { by: 'doors', at: new THREE.Vector3(0.487, 0, -0.8), axis: new THREE.Vector3(0, 1, 0), angle: 1.1 },
+};
 
 const plain = (g: THREE.BufferGeometry, uv: boolean) => {
   const flat = g.index ? g.toNonIndexed() : g.clone();
@@ -93,42 +101,55 @@ function sphereOf(group: THREE.Group) {
 function makeItem(node: NodeId, index: number, detail: Detail, env: THREE.Texture): Item {
   const group = new THREE.Group();
   const key: PickKey = `${node}:${index}`;
-  const tones = new Map<Tone, THREE.BufferGeometry[]>();
   const lamps = new Map(detail.shapes.map(s => [s.tone, s.lamp]));
-  const lines: THREE.BufferGeometry[] = [];
-  for (const s of detail.shapes) {
-    if (!s.smooth) {
-      const e = new THREE.EdgesGeometry(s.geometry, 38);
-      if (e.getAttribute('position').count) lines.push(e);
+  const meshes: Item['meshes'] = [], edges: Item['edges'] = [], leaves: Item['leaves'] = [];
+  const build = (shapes: Shape[], into: THREE.Group) => {
+    const tones = new Map<Tone, THREE.BufferGeometry[]>();
+    const lines: THREE.BufferGeometry[] = [];
+    for (const s of shapes) {
+      if (!s.smooth) {
+        const e = new THREE.EdgesGeometry(s.geometry, 38);
+        if (e.getAttribute('position').count) lines.push(e);
+      }
+      tones.set(s.tone, [...(tones.get(s.tone) ?? []), plain(s.geometry, !!PRINT[s.tone])]);
     }
-    tones.set(s.tone, [...(tones.get(s.tone) ?? []), plain(s.geometry, !!PRINT[s.tone])]);
+    for (const [tone, list] of tones) {
+      const look = LOOK[tone], map = PRINT[tone]?.() ?? null;
+      const material = new THREE.MeshPhysicalMaterial({
+        side: THREE.DoubleSide,
+        metalness: look.metal ?? 0,
+        roughness: look.rough,
+        clearcoat: look.coat ?? 0,
+        clearcoatRoughness: 0.04,
+        specularIntensity: tone === 'paint' ? 0.25 : tone === 'gauge' ? 0 : 1,
+        envMap: env,
+        envMapIntensity: look.env ?? 1,
+        map,
+        emissiveMap: tone === 'gauge' ? map : null,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      });
+      const mesh = new THREE.Mesh(merge(list), material);
+      mesh.userData = { key, tone, lamp: lamps.get(tone) };
+      into.add(mesh);
+      meshes.push(mesh);
+    }
+    if (!lines.length) return;
+    const edge = new THREE.LineSegments(merge(lines), new THREE.LineBasicMaterial({ transparent: true }));
+    into.add(edge);
+    edges.push(edge);
+  };
+  build(detail.shapes.filter(s => !s.hinge), group);
+  for (const hinge of new Set(detail.shapes.flatMap(s => s.hinge ?? []))) {
+    const leaf = new THREE.Group();
+    leaf.matrixAutoUpdate = false;
+    build(detail.shapes.filter(s => s.hinge === hinge), leaf);
+    group.add(leaf);
+    leaves.push({ hinge, group: leaf });
   }
-  const meshes = [...tones].map(([tone, list]) => {
-    const look = LOOK[tone], map = PRINT[tone]?.() ?? null;
-    const material = new THREE.MeshPhysicalMaterial({
-      side: THREE.DoubleSide,
-      metalness: look.metal ?? 0,
-      roughness: look.rough,
-      clearcoat: look.coat ?? 0,
-      clearcoatRoughness: 0.04,
-      specularIntensity: tone === 'paint' ? 0.25 : tone === 'gauge' ? 0 : 1,
-      envMap: env,
-      envMapIntensity: look.env ?? 1,
-      map,
-      emissiveMap: tone === 'gauge' ? map : null,
-      polygonOffset: true,
-      polygonOffsetFactor: 1,
-      polygonOffsetUnits: 1,
-    });
-    const mesh = new THREE.Mesh(merge(list), material);
-    mesh.userData = { key, tone, lamp: lamps.get(tone) };
-    group.add(mesh);
-    return mesh;
-  });
-  const edges = lines.length ? new THREE.LineSegments(merge(lines), new THREE.LineBasicMaterial({ transparent: true })) : null;
-  if (edges) group.add(edges);
   const layer = layerOf(node), ball = sphereOf(group);
-  return { key, node, index, layer: layer.id, shell: !!layer.shell, bodyOnly: !!detail.bodyOnly, group, meshes, edges, center: ball.center, radius: ball.radius, ghost: false };
+  return { key, node, index, layer: layer.id, shell: !!layer.shell, bodyOnly: !!detail.bodyOnly, group, meshes, edges, leaves, center: ball.center, radius: ball.radius, ghost: false };
 }
 
 export function createStage(host: HTMLElement, car: Record<NodeId, Detail[]>, events: () => Events): Stage {
@@ -214,7 +235,7 @@ export function createStage(host: HTMLElement, car: Record<NodeId, Detail[]>, ev
   cabin.position.set(0.7, 0.96, 0.37);
   scene.add(cabin);
 
-  let view: View = { off: [], xray: false, solo: false, hot: null, picked: null, lamps: [] };
+  let view: View = { off: [], xray: false, solo: false, hot: null, picked: null, lamps: [], open: [] };
   let flash = false, blinker = 0;
   let base = 6, raf = 0, moving = false, last = 0;
   const goal = { target: HOME.target.clone(), pos: new THREE.Vector3() };
@@ -285,17 +306,39 @@ export function createStage(host: HTMLElement, car: Record<NodeId, Detail[]>, ev
         m.material.depthWrite = o === 1;
         m.renderOrder = it.ghost ? 3 : o < 1 ? 2 : 1;
       }
-      if (it.edges) {
-        it.edges.material.color.setHex(it.ghost && dark ? 0xd5d7da : c.line);
-        it.edges.material.opacity = it.ghost ? (it.node === 'panels' ? 0.3 : 0.12) : faded ? 0.1 : it.shell || !clear ? 0 : 0.22;
-        it.edges.visible = it.edges.material.opacity > 0;
-        it.edges.renderOrder = it.ghost ? 4 : 2;
+      for (const e of it.edges) {
+        e.material.color.setHex(it.ghost && dark ? 0xd5d7da : c.line);
+        e.material.opacity = it.ghost ? (it.node === 'panels' ? 0.3 : 0.12) : faded ? 0.1 : it.shell || !clear ? 0 : 0.22;
+        e.visible = e.material.opacity > 0;
+        e.renderOrder = it.ghost ? 4 : 2;
       }
     }
     pool.material.opacity = dark ? 0.5 : 0.75;
     pool.material.color.setHex(dark ? 0xfff0d2 : 0xffe49a);
     renderer.shadowMap.needsUpdate = true;
     glow();
+  };
+
+  const swing: Record<OpenId, number> = { doors: 0, hood: 0, hatch: 0 };
+  let swinging = false, swung = 0;
+  const turn = (hinge: HingeId) => {
+    const { by, at, axis, angle } = HINGES[hinge], t = swing[by];
+    return new THREE.Matrix4().makeTranslation(at).multiply(new THREE.Matrix4().makeRotationAxis(axis, angle * t * t * (3 - 2 * t))).multiply(new THREE.Matrix4().makeTranslation(at.clone().negate()));
+  };
+  const move = () => {
+    const now = performance.now(), step = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(now - swung, 250) / 700;
+    swung = now;
+    swinging = false;
+    for (const id of Object.keys(swing) as OpenId[]) {
+      const to = view.open.includes(id) ? 1 : 0;
+      swing[id] += THREE.MathUtils.clamp(to - swing[id], -step, step);
+      if (swing[id] !== to) swinging = true;
+    }
+    for (const it of items) for (const leaf of it.leaves) {
+      leaf.group.matrix.copy(turn(leaf.hinge));
+      leaf.group.matrixWorldNeedsUpdate = true;
+    }
+    renderer.shadowMap.needsUpdate = true;
   };
 
   const shift = new THREE.Vector3(), toEye = new THREE.Vector3();
@@ -309,6 +352,10 @@ export function createStage(host: HTMLElement, car: Record<NodeId, Detail[]>, ev
       camera.position.lerp(goal.pos, k);
       moving = camera.position.distanceTo(goal.pos) > 0.004;
       more = moving;
+    }
+    if (swinging) {
+      move();
+      if (swinging) more = true;
     }
     if (controls.update()) more = true;
     LIMITS.clampPoint(controls.target, shift).sub(controls.target);
@@ -444,6 +491,10 @@ export function createStage(host: HTMLElement, car: Record<NodeId, Detail[]>, ev
 
   return {
     show: v => {
+      if (!swinging && v.open.join() !== view.open.join()) {
+        swinging = true;
+        swung = performance.now();
+      }
       view = v;
       blink();
       paint();

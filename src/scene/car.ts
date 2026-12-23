@@ -9,7 +9,8 @@ const REAR = 2.46;
 
 export type Tone = 'metal' | 'dark' | 'light' | 'glass' | 'paint' | 'red' | 'cloth' | 'lens' | 'amber' | 'ruby' | 'rubber' | 'plastic' | 'plate' | 'gauge' | 'gap' | 'chrome';
 export type LampId = 'hazard' | 'position' | 'beam' | 'dash';
-type Shape = { geometry: THREE.BufferGeometry; tone: Tone; smooth?: boolean; lamp?: LampId };
+export type HingeId = 'hood' | 'hatch' | 'left' | 'right';
+export type Shape = { geometry: THREE.BufferGeometry; tone: Tone; smooth?: boolean; lamp?: LampId; hinge?: HingeId };
 export type Detail = { name: string; sub?: string; group?: string; bodyOnly?: boolean; shapes: Shape[] };
 
 const V = (p: P3) => new THREE.Vector3(...p);
@@ -69,6 +70,17 @@ function edgeX(g: THREE.BufferGeometry, y: number, dir: number) {
   for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i)) < 0.2 && Math.abs(p.getY(i) - y) < 0.05) x = Math.max(x, p.getX(i) * dir);
   return x * dir;
 }
+
+function half(g: THREE.BufferGeometry, k: number) {
+  const p = g.getAttribute('position'), src = g.getIndex()!.array, index: number[] = [];
+  for (let i = 0; i < src.length; i += 3) if ((p.getZ(src[i]) + p.getZ(src[i + 1]) + p.getZ(src[i + 2])) * k > 0) index.push(src[i], src[i + 1], src[i + 2]);
+  const out = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(g.attributes)) out.setAttribute(name, a);
+  return out.setIndex(index);
+}
+
+const on = (hinge: HingeId, shapes: Shape[]) => shapes.map(s => ({ ...s, hinge }));
+const onDoors = (...shapes: Shape[]) => shapes.flatMap(s => [on('left', [{ ...s, geometry: half(s.geometry, 1) }]), on('right', [{ ...s, geometry: half(s.geometry, -1) }])].flat());
 
 function wiper(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3): Shape[] {
   return [rod(a.toArray(), b.toArray(), 0.007, 'plastic'), rod(b.clone().lerp(c, -1).toArray(), c.toArray(), 0.006, 'rubber')];
@@ -248,16 +260,16 @@ export function buildCar(shell: Shell): Record<NodeId, Detail[]> {
       d('Заднее сиденье', 'Сиденья и ремни', [of('backSeat', 'cloth')]),
       d('Панель приборов', 'Обивка и панели', [of('dash', 'plastic'), gauges]),
       d('Обивка салона', 'Обивка и панели', [of('trim', 'dark', true)], { bodyOnly: true }),
-      d('Обивка дверей', 'Обивка и панели', [of('doorCards', 'cloth', true)], { bodyOnly: true }),
+      d('Обивка дверей', 'Обивка и панели', onDoors(of('doorCards', 'cloth', true)), { bodyOnly: true }),
       d('Пол', 'Коврики и шумоизоляция', [box([1.55, 0.335, 0], [2.2, 0.012, 1.36], 'dark', 0.004)], { bodyOnly: true }),
     ],
     panels: [
-      d('Капот', 'Кузовные детали', [of('hood', 'paint')]),
+      d('Капот', 'Кузовные детали', on('hood', [of('hood', 'paint')])),
       d('Передние крылья', 'Кузовные детали', [of('fenders', 'paint')]),
-      d('Двери', 'Кузовные детали', [of('doors', 'paint'), of('doorFrames', 'dark', true)]),
+      d('Двери', 'Кузовные детали', [...onDoors(of('doors', 'paint')), of('doorFrames', 'dark', true)]),
       d('Крыша', 'Кузовные детали', [of('roof', 'paint')]),
       d('Боковины', 'Кузовные детали', [of('sides', 'paint')]),
-      d('Дверь багажника', 'Кузовные детали', [of('hatch', 'paint')]),
+      d('Дверь багажника', 'Кузовные детали', on('hatch', [of('hatch', 'paint')])),
       d('Задняя панель', 'Кузовные детали', [of('rearPanel', 'paint')]),
       d('Облицовка передка', 'Решётки и облицовка', [of('mask', 'paint'), of('grille', 'paint')]),
       d('Щиток передка', 'Кузовные детали', [of('cowl', 'plastic', true), box([0.47, 0.57, 0], [0.01, 0.66, 1.36], 'dark', 0.004), box([0.4, 0.915, 0], [0.2, 0.02, 1.2], 'dark', 0.008)], { bodyOnly: true }),
@@ -269,28 +281,28 @@ export function buildCar(shell: Shell): Record<NodeId, Detail[]> {
     ],
     glass: [
       d('Лобовое стекло', 'Стёкла и стеклоподъёмники', [of('windscreen', 'glass', true)]),
-      d('Боковые стёкла', 'Стёкла и стеклоподъёмники', [of('sideGlass', 'glass', true)]),
-      d('Стекло багажника', 'Стёкла и стеклоподъёмники', [of('rearGlass', 'glass', true)]),
+      d('Боковые стёкла', 'Стёкла и стеклоподъёмники', [of('sideGlass', 'glass', true), ...onDoors(of('doorGlass', 'glass', true))]),
+      d('Стекло багажника', 'Стёкла и стеклоподъёмники', on('hatch', [of('rearGlass', 'glass', true)])),
     ],
     bumpers: [
       d('Передний бампер', 'Бамперы', [of('frontBumper', 'plastic'), ...plate([noseX - 0.004, 0.52, 0], -1)]),
       d('Задний бампер', 'Бамперы', [of('rearBumper', 'plastic'), ...plate([tailX + 0.004, 0.65, 0], 1)]),
     ],
-    molding: [d('Уплотнители стёкол', 'Уплотнители и молдинги', [of('seals', 'rubber', true)]), d('Водостоки крыши', 'Уплотнители и молдинги', [of('gutters', 'rubber', true)])],
+    molding: [d('Уплотнители стёкол', 'Уплотнители и молдинги', [of('seals', 'rubber', true), ...onDoors(of('doorSeals', 'rubber', true)), ...on('hatch', [of('hatchSeal', 'rubber', true)])]), d('Водостоки крыши', 'Уплотнители и молдинги', [of('gutters', 'rubber', true)])],
     headlight: [
       d('Фары', 'Фары', [of('headlights', 'lens', true, 'beam'), of('reflectors', 'chrome', true, 'beam'), of('lampBoxes', 'light', true)]),
       d('Передние поворотники', 'Фонари и повторители', [of('signals', 'amber', true, 'hazard'), of('signalBoxes', 'light', true)]),
       d('Боковые повторители', 'Фонари и повторители', [of('markers', 'amber', true, 'hazard'), of('markerRims', 'rubber', true)]),
     ],
     taillight: [d('Задние фонари', 'Фонари и повторители', [of('tailAmber', 'amber', true, 'hazard'), of('tailRed', 'red', true, 'position'), of('tailWhite', 'light', true)])],
-    mirror: [d('Боковые зеркала', 'Зеркала', [of('mirrors', 'plastic', true), of('mirrorGlass', 'chrome', true)])],
+    mirror: [d('Боковые зеркала', 'Зеркала', onDoors(of('mirrors', 'plastic', true), of('mirrorGlass', 'chrome', true)))],
     locks: [
-      d('Дверные ручки', 'Замки и ручки', [of('handles', 'dark', true)]),
-      d('Замок багажника', 'Замки и ручки', [rod([lockX - 0.02, 0.81, 0], [lockX + 0.006, 0.81, 0], 0.014, 'light')]),
+      d('Дверные ручки', 'Замки и ручки', onDoors(of('handles', 'dark', true))),
+      d('Замок багажника', 'Замки и ручки', on('hatch', [rod([lockX - 0.02, 0.81, 0], [lockX + 0.006, 0.81, 0], 0.014, 'light')])),
     ],
     wipers: [
       d('Передние дворники', 'Стеклоочиститель', [of('wipers', 'rubber', true)]),
-      d('Задний дворник', 'Стеклоочиститель', wiper(onHatch(0.98, 0), onHatch(0.86, 0.14), onHatch(0.82, 0.26))),
+      d('Задний дворник', 'Стеклоочиститель', on('hatch', wiper(onHatch(0.98, 0), onHatch(0.86, 0.14), onHatch(0.82, 0.26)))),
     ],
     wheels: [
       d('Шины', undefined, wheel('tyre', 'rubber')),

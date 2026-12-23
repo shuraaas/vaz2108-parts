@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const NAMES = [
   'hood', 'fenders', 'mask', 'grille', 'doors', 'doorFrames', 'roof', 'sides', 'sills', 'hatch', 'rearPanel', 'cowl', 'bottom', 'arches', 'pillars', 'frontBumper', 'rearBumper',
-  'windscreen', 'sideGlass', 'rearGlass', 'seals', 'gutters', 'headlights', 'reflectors', 'lampBoxes', 'signals', 'signalBoxes', 'markers', 'markerRims', 'tailAmber', 'tailRed', 'tailWhite',
+  'windscreen', 'doorGlass', 'sideGlass', 'rearGlass', 'seals', 'doorSeals', 'hatchSeal', 'gutters', 'headlights', 'reflectors', 'lampBoxes', 'signals', 'signalBoxes', 'markers', 'markerRims', 'tailAmber', 'tailRed', 'tailWhite',
   'mirrors', 'mirrorGlass', 'handles', 'wipers', 'frontSeats', 'backSeat', 'dash', 'steeringWheel', 'trim', 'doorCards', 'tyre', 'rim', 'cap',
 ] as const;
 export type ShellPart = (typeof NAMES)[number];

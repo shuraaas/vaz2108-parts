@@ -48,6 +48,15 @@ describe('3D car', () => {
     expect([...new Set(lamps)].sort()).toEqual(['beam:Фары', 'dash:Панель приборов', 'hazard:Боковые повторители', 'hazard:Задние фонари', 'hazard:Передние поворотники', 'position:Задние фонари']);
   });
 
+  it('hangs the doors with their glass, trim and mirrors on both sides', () => {
+    const on = (hinge: string) => NODES.flatMap(n => car[n.id].filter(d => d.shapes.some(s => s.hinge === hinge)).map(d => d.name)).sort();
+    const door = ['Боковые зеркала', 'Боковые стёкла', 'Двери', 'Дверные ручки', 'Обивка дверей', 'Уплотнители стёкол'];
+    expect(on('left')).toEqual(door);
+    expect(on('right')).toEqual(door);
+    expect(on('hood')).toEqual(['Капот']);
+    expect(on('hatch')).toEqual(['Дверь багажника', 'Задний дворник', 'Замок багажника', 'Стекло багажника', 'Уплотнители стёкол']);
+  });
+
   it('matches the factory size within 2%', () => {
     const size = boxOf(['panels', 'bumpers', 'wheels']).getSize(new Vector3());
     expect(Math.abs(size.x / 4.006 - 1)).toBeLessThan(0.02);

@@ -8,7 +8,7 @@ import { catHref } from '../route';
 import bodyUrl from '../scene/body.bin?url';
 import { buildCar, type LampId } from '../scene/car';
 import { decodeShell } from '../scene/shell';
-import { createStage, type Events, type Stage } from '../scene/stage';
+import { createStage, type Events, type OpenId, type Stage } from '../scene/stage';
 import { LAYERS, NODES, layerOf, parsePick, type LayerId, type NodeId, type PickKey, type SchemeNode } from '../scheme';
 
 type Props = { countOf: (group: string, sub?: string) => number; onClose: () => void; onFail: () => void };
@@ -21,17 +21,21 @@ const shell = await fetch(bodyUrl).then(r => {
 const BY_ID = Object.fromEntries(NODES.map(n => [n.id, n])) as Record<NodeId, SchemeNode>;
 const pill = 'inline-flex h-[38px] flex-none cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm text-muted-foreground transition-colors hover:text-foreground';
 
-const Beam = ({ rays, back }: { rays: string; back?: string }) => (
+const Glyph = ({ d: path }: { d: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={rays} />
-    {back && <path d={back} />}
+    <path d={path} />
   </svg>
 );
 const LAMPS: { id: LampId; label: string; icon: ReactNode }[] = [
   { id: 'hazard', label: 'Аварийка', icon: <TriangleAlertIcon /> },
-  { id: 'position', label: 'Габариты', icon: <Beam rays="M10 7v10a5 5 0 0 1 0-10ZM14 7v10a5 5 0 0 0 0-10Z" back="M1 12h1M2 5l1 1M2 19l1-1M23 12h-1M22 5l-1 1M22 19l-1-1" /> },
-  { id: 'beam', label: 'Фары', icon: <Beam rays="M13 5v14c5 0 8-3 8-7s-3-7-8-7Z" back="M9 6 3 8M9 10l-6 2M9 14l-6 2M9 18l-6 2" /> },
+  { id: 'position', label: 'Габариты', icon: <Glyph d="M10 7v10a5 5 0 0 1 0-10ZM14 7v10a5 5 0 0 0 0-10ZM1 12h1M2 5l1 1M2 19l1-1M23 12h-1M22 5l-1 1M22 19l-1-1" /> },
+  { id: 'beam', label: 'Фары', icon: <Glyph d="M13 5v14c5 0 8-3 8-7s-3-7-8-7ZM9 6 3 8M9 10l-6 2M9 14l-6 2M9 18l-6 2" /> },
   { id: 'dash', label: 'Подсветка приборов', icon: <GaugeIcon /> },
+];
+const OPENS: { id: OpenId; label: string; icon: ReactNode }[] = [
+  { id: 'doors', label: 'двери', icon: <Glyph d="m4 12 6-8h10v16H7a3 3 0 0 0-3-3ZM4 12h16M15 15.5h2" /> },
+  { id: 'hood', label: 'капот', icon: <Glyph d="M2 18v-4h6l3-5h7l4 5v4ZM8 14 3 6" /> },
+  { id: 'hatch', label: 'багажник', icon: <Glyph d="M22 18H2v-4l5-1 3-5h5l3 5h4ZM15 8l6-4" /> },
 ];
 
 export default function Car3D({ countOf, onClose, onFail }: Props) {
@@ -40,6 +44,7 @@ export default function Car3D({ countOf, onClose, onFail }: Props) {
   const [xray, setXray] = useState(false);
   const [solo, setSolo] = useState(false);
   const [lamps, setLamps] = useState<LampId[]>([]);
+  const [opens, setOpens] = useState<OpenId[]>([]);
   const [hot, setHot] = useState<PickKey | null>(null);
   const [onModel, setOnModel] = useState(false);
   const [picked, setPicked] = useState<PickKey | null>(null);
@@ -119,7 +124,7 @@ export default function Car3D({ countOf, onClose, onFail }: Props) {
     };
   }, []);
 
-  useEffect(() => stage.current?.show({ off, xray, solo, hot, picked, lamps }), [off, xray, solo, hot, picked, lamps]);
+  useEffect(() => stage.current?.show({ off, xray, solo, hot, picked, lamps, open: opens }), [off, xray, solo, hot, picked, lamps, opens]);
 
   useEffect(() => {
     if (!full) return;
@@ -230,6 +235,14 @@ export default function Car3D({ countOf, onClose, onFail }: Props) {
               </button>
             </div>
           )}
+          <div role="group" aria-label="Открыть" className="absolute top-1 left-1 flex flex-col gap-1.5">
+            {OPENS.map(o => {
+              const on = opens.includes(o.id), label = `${on ? 'Закрыть' : 'Открыть'} ${o.label}`;
+              return (
+                <Button key={o.id} variant={on ? 'default' : 'outline'} size="icon" className={cn(!on && 'bg-card/80')} aria-label={label} title={label} onClick={() => setOpens(list => (list.includes(o.id) ? list.filter(x => x !== o.id) : [...list, o.id]))}>{o.icon}</Button>
+              );
+            })}
+          </div>
           <div role="group" aria-label="Свет" className="absolute top-1 right-1 flex flex-col gap-1.5">
             {LAMPS.map(l => {
               const on = lamps.includes(l.id);
