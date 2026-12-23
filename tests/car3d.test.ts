@@ -67,6 +67,6 @@ describe('3D car', () => {
 
   it('keeps the units inside the body', () => {
     const body = boxOf(['panels', 'bumpers', 'wheels']).expandByScalar(0.01);
-    for (const n of NODES.filter(x => x.side === 'units')) expect(body.containsBox(boxOf([n.id])), n.id).toBe(true);
+    for (const id of LAYERS.filter(l => !l.shell).flatMap(l => l.nodes)) expect(body.containsBox(boxOf([id])), id).toBe(true);
   });
 });

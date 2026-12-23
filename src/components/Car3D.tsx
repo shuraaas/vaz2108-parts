@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRightIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, MinusIcon, PlusIcon, Rotate3dIcon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowRightIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, MinusIcon, PlusIcon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fmt, plural } from '../data';
@@ -11,7 +11,7 @@ import { decodeShell } from '../scene/shell';
 import { createStage, type Events, type OpenId, type Stage } from '../scene/stage';
 import { LAYERS, NODES, layerOf, parsePick, type LayerId, type NodeId, type PickKey, type SchemeNode } from '../scheme';
 
-type Props = { countOf: (group: string, sub?: string) => number; onClose: () => void; onFail: () => void };
+type Props = { countOf: (group: string, sub?: string) => number; onFail: () => void };
 
 const shell = await fetch(bodyUrl).then(r => {
   if (!r.ok) throw new Error(`body ${r.status}`);
@@ -38,7 +38,7 @@ const OPENS: { id: OpenId; label: string; icon: ReactNode }[] = [
   { id: 'hatch', label: 'багажник', icon: <Glyph d="M22 18H2v-4l5-1 3-5h5l3 5h4ZM15 8l6-4" /> },
 ];
 
-export default function Car3D({ countOf, onClose, onFail }: Props) {
+export default function Car3D({ countOf, onFail }: Props) {
   const [car] = useState(() => buildCar(shell));
   const [off, setOff] = useState<LayerId[]>([]);
   const [xray, setXray] = useState(false);
@@ -181,11 +181,6 @@ export default function Car3D({ countOf, onClose, onFail }: Props) {
           <button type="button" onClick={() => setFull(!full)} className={pill}>
             {full ? <MinimizeIcon className="size-4" /> : <MaximizeIcon className="size-4" />}{full ? 'Свернуть' : 'На весь экран'}
           </button>
-          {!full && (
-            <button type="button" aria-pressed onClick={onClose} className={cn(pill, 'bg-muted text-foreground')}>
-              <Rotate3dIcon className="size-4" />3D
-            </button>
-          )}
         </div>
       </div>
 
