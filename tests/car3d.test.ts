@@ -43,6 +43,11 @@ describe('3D car', () => {
     }
   });
 
+  it('has lamps for every light switch', () => {
+    const lamps = NODES.flatMap(n => car[n.id].flatMap(d => d.shapes.flatMap(s => (s.lamp ? [`${s.lamp}:${d.name}`] : []))));
+    expect([...new Set(lamps)].sort()).toEqual(['beam:Фары', 'dash:Панель приборов', 'hazard:Боковые повторители', 'hazard:Задние фонари', 'hazard:Передние поворотники', 'position:Задние фонари']);
+  });
+
   it('matches the factory size within 2%', () => {
     const size = boxOf(['panels', 'bumpers', 'wheels']).getSize(new Vector3());
     expect(Math.abs(size.x / 4.006 - 1)).toBeLessThan(0.02);

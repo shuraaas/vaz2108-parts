@@ -7,8 +7,9 @@ type P3 = [number, number, number];
 const BOTH = [-1, 1];
 const REAR = 2.46;
 
-export type Tone = 'metal' | 'dark' | 'light' | 'glass' | 'paint' | 'red' | 'cloth' | 'lens' | 'amber' | 'ruby' | 'rubber' | 'plastic' | 'plate' | 'gap' | 'chrome';
-type Shape = { geometry: THREE.BufferGeometry; tone: Tone; smooth?: boolean };
+export type Tone = 'metal' | 'dark' | 'light' | 'glass' | 'paint' | 'red' | 'cloth' | 'lens' | 'amber' | 'ruby' | 'rubber' | 'plastic' | 'plate' | 'gauge' | 'gap' | 'chrome';
+export type LampId = 'hazard' | 'position' | 'beam' | 'dash';
+type Shape = { geometry: THREE.BufferGeometry; tone: Tone; smooth?: boolean; lamp?: LampId };
 export type Detail = { name: string; sub?: string; group?: string; bodyOnly?: boolean; shapes: Shape[] };
 
 const V = (p: P3) => new THREE.Vector3(...p);
@@ -74,7 +75,8 @@ function wiper(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3): Shape[] {
 }
 
 export function buildCar(shell: Shell): Record<NodeId, Detail[]> {
-  const of = (name: ShellPart, tone: Tone, smooth = false): Shape => ({ geometry: shell[name], tone, smooth });
+  const of = (name: ShellPart, tone: Tone, smooth = false, lamp?: LampId): Shape => ({ geometry: shell[name], tone, smooth, lamp });
+  const gauges: Shape = { geometry: new THREE.PlaneGeometry(0.284, 0.071).rotateY(Math.PI / 2).rotateZ(0.66).translate(0.586, 0.919, 0.37), tone: 'gauge', smooth: true, lamp: 'dash' };
   const wheel = (name: ShellPart, tone: Tone) => wheels((x, k) => [{ geometry: shell[name].clone().rotateY(k > 0 ? 0 : Math.PI).translate(x, 0, 0), tone, smooth: true }]);
   const lockX = edgeX(shell.hatch, 0.81, 1), noseX = edgeX(shell.frontBumper, 0.52, -1), tailX = edgeX(shell.rearPanel, 0.65, 1);
   const onHatch = (u: number, z: number) => new THREE.Vector3(2.435 + u * 0.485 + 0.012, 1.288 - u * 0.296 + 0.022, z);
@@ -244,7 +246,7 @@ export function buildCar(shell: Shell): Record<NodeId, Detail[]> {
     salon: [
       d('Передние сиденья', 'Сиденья и ремни', [of('frontSeats', 'cloth')]),
       d('Заднее сиденье', 'Сиденья и ремни', [of('backSeat', 'cloth')]),
-      d('Панель приборов', 'Обивка и панели', [of('dash', 'plastic')]),
+      d('Панель приборов', 'Обивка и панели', [of('dash', 'plastic'), gauges]),
       d('Обивка салона', 'Обивка и панели', [of('trim', 'dark', true)], { bodyOnly: true }),
       d('Обивка дверей', 'Обивка и панели', [of('doorCards', 'cloth', true)], { bodyOnly: true }),
       d('Пол', 'Коврики и шумоизоляция', [box([1.55, 0.335, 0], [2.2, 0.012, 1.36], 'dark', 0.004)], { bodyOnly: true }),
@@ -276,11 +278,11 @@ export function buildCar(shell: Shell): Record<NodeId, Detail[]> {
     ],
     molding: [d('Уплотнители стёкол', 'Уплотнители и молдинги', [of('seals', 'rubber', true)]), d('Водостоки крыши', 'Уплотнители и молдинги', [of('gutters', 'rubber', true)])],
     headlight: [
-      d('Фары', 'Фары', [of('headlights', 'lens', true), of('reflectors', 'chrome', true), of('lampBoxes', 'light', true)]),
-      d('Передние поворотники', 'Фонари и повторители', [of('signals', 'amber', true), of('signalBoxes', 'light', true)]),
-      d('Боковые повторители', 'Фонари и повторители', [of('markers', 'amber', true), of('markerRims', 'rubber', true)]),
+      d('Фары', 'Фары', [of('headlights', 'lens', true, 'beam'), of('reflectors', 'chrome', true, 'beam'), of('lampBoxes', 'light', true)]),
+      d('Передние поворотники', 'Фонари и повторители', [of('signals', 'amber', true, 'hazard'), of('signalBoxes', 'light', true)]),
+      d('Боковые повторители', 'Фонари и повторители', [of('markers', 'amber', true, 'hazard'), of('markerRims', 'rubber', true)]),
     ],
-    taillight: [d('Задние фонари', 'Фонари и повторители', [of('tailAmber', 'amber', true), of('tailRed', 'red', true), of('tailWhite', 'light', true)])],
+    taillight: [d('Задние фонари', 'Фонари и повторители', [of('tailAmber', 'amber', true, 'hazard'), of('tailRed', 'red', true, 'position'), of('tailWhite', 'light', true)])],
     mirror: [d('Боковые зеркала', 'Зеркала', [of('mirrors', 'plastic', true), of('mirrorGlass', 'chrome', true)])],
     locks: [
       d('Дверные ручки', 'Замки и ручки', [of('handles', 'dark', true)]),
