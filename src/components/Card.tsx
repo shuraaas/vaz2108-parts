@@ -80,9 +80,7 @@ function Prices({ item, group }: { item: Item; group: number[] }) {
             title={o.name}
           >
             <ShopBadge shop={o.shop} className="h-4 px-1.5 text-[10px]" />
-            <b className={cn('text-sm tabular-nums', o.price === low && 'text-good')}>
-              {fmt(o.price)} ₽{o.price === low && <span className="text-[11px]"> дешевле</span>}
-            </b>
+            <b className={cn('text-sm whitespace-nowrap tabular-nums', o.price === low && 'text-good')}>{fmt(o.price)} ₽</b>
           </a>
           <Delta item={o} />
         </li>
