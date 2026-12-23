@@ -4,7 +4,7 @@ import type { NodeId } from '../scheme';
 import * as B from './body';
 import { BOTH, REAR, WHEEL_R, type P3 } from './body';
 
-export type Tone = 'metal' | 'dark' | 'light' | 'glass' | 'paint' | 'red' | 'cloth' | 'lens' | 'amber' | 'ruby' | 'rubber' | 'plastic' | 'plate';
+export type Tone = 'metal' | 'dark' | 'light' | 'glass' | 'paint' | 'red' | 'cloth' | 'lens' | 'amber' | 'ruby' | 'rubber' | 'plastic' | 'plate' | 'gap' | 'chrome';
 type Shape = { geometry: THREE.BufferGeometry; tone: Tone; smooth?: boolean };
 export type Detail = { name: string; sub?: string; group?: string; bodyOnly?: boolean; shapes: Shape[] };
 
@@ -50,6 +50,11 @@ const bellows = (a: P3, b: P3, r1: number, r2: number, n = 4) =>
     const p = from.clone().lerp(to, i / n), q = from.clone().lerp(to, (i + 0.8) / n), r = r1 + ((r2 - r1) * i) / (n - 1);
     return rod(p.toArray(), q.toArray(), r, 'rubber', r * 0.86);
   });
+
+const plate = (at: P3, dir: number): Shape[] => [
+  box(at, [0.008, 0.112, 0.52], 'light', 0.003),
+  { ...part(place(new THREE.PlaneGeometry(0.514, 0.106), [at[0] + dir * 0.0046, at[1], at[2]], [0, (dir * Math.PI) / 2, 0]), 'plate'), smooth: true },
+];
 
 const each = (f: (k: number) => Shape[]) => BOTH.flatMap(f);
 const wheels = (f: (x: number, k: number) => Shape[]) => [0, REAR].flatMap(x => each(k => f(x, k)));
@@ -266,7 +271,7 @@ export function buildCar(): Record<NodeId, Detail[]> {
     ],
     salon: [
       d('Передние сиденья', 'Сиденья и ремни', each(k => [...cushion(1.22, k * 0.36, 0.48), ...bolsters(1.22, k * 0.36, 0.5), box([1.66, 1.07, k * 0.36], [0.08, 0.15, 0.25], 'cloth', 0.035, [0, 0, -0.2]), ...each(j => [rod([1.61, 0.98, k * 0.36 + j * 0.06], [1.64, 1.04, k * 0.36 + j * 0.06], 0.006, 'light')])])),
-      d('Заднее сиденье', 'Сиденья и ремни', cushion(2.0, 0, 1.12)),
+      d('Заднее сиденье', 'Сиденья и ремни', cushion(2.0, 0, 0.98)),
       d('Панель приборов', 'Обивка и панели', [
         box([0.72, 0.78, 0], [0.26, 0.15, 1.3], 'plastic', 0.045),
         box([0.79, 0.875, 0.35], [0.15, 0.09, 0.4], 'plastic', 0.03),
@@ -274,31 +279,42 @@ export function buildCar(): Record<NodeId, Detail[]> {
         box([0.76, 0.6, 0], [0.18, 0.24, 0.24], 'plastic', 0.03),
         ...[-0.5, -0.06, 0.06].map(z => box([0.854, 0.8, z], [0.01, 0.05, 0.1], 'dark', 0.004)),
       ]),
+      d('Обивка потолка', 'Обивка и панели', [...all(B.headliner(), 'cloth'), box([0.98, 1.24, 0], [0.03, 0.06, 0.22], 'plastic', 0.012)], { bodyOnly: true }),
+      d('Обивка стоек', 'Обивка и панели', all(B.innerTrim(), 'dark'), { bodyOnly: true }),
       d('Обивка дверей', 'Обивка и панели', all(B.doorCards(), 'cloth'), { bodyOnly: true }),
+      d('Полка багажника', 'Обивка и панели', [box([2.66, 0.875, 0], [0.62, 0.02, 1.36], 'dark', 0.008)], { bodyOnly: true }),
       d('Пол', 'Коврики и шумоизоляция', [box([1.55, 0.245, 0], [2.2, 0.012, 1.4], 'dark', 0.004)], { bodyOnly: true }),
     ],
     panels: [
-      d('Капот', 'Кузовные детали', all(B.hood(), 'paint')),
-      d('Передние крылья', 'Кузовные детали', all(B.fenders(), 'paint')),
-      d('Двери', 'Кузовные детали', all(B.doors(), 'paint')),
+      d('Капот', 'Кузовные детали', [...all(B.hood(), 'paint'), ...all(B.hoodGaps(), 'gap', true)]),
+      d('Передние крылья', 'Кузовные детали', [...all(B.fenders(), 'paint'), ...all(B.archLips(), 'paint', true)]),
+      d('Двери', 'Кузовные детали', [...all(B.doors(), 'paint'), ...all(B.doorGaps(), 'gap', true)]),
       d('Крыша', 'Кузовные детали', all(B.roof(), 'paint')),
-      d('Боковины', 'Кузовные детали', all(B.quarters(), 'paint')),
-      d('Дверь багажника', 'Кузовные детали', all(B.hatch(), 'paint')),
+      d('Боковины', 'Кузовные детали', [...all(B.quarters(), 'paint'), ...all(B.flapGap(), 'gap', true)]),
+      d('Дверь багажника', 'Кузовные детали', [
+        ...all(B.hatch(), 'paint'),
+        ...all(B.hatchGaps(), 'gap', true),
+        ...BOTH.map(k => {
+          const p = B.tailPoint(0.27, k * 0.62);
+          return box([p.x + 0.002, p.y, p.z], [0.008, 0.026, 0.17], 'dark', 0.003);
+        }),
+      ]),
       d('Задняя панель', 'Кузовные детали', all(B.rearPanel(), 'paint')),
       d('Облицовка передка', 'Решётки и облицовка', [
         ...all(B.mask(), 'paint'),
+        ...all(B.maskGaps(), 'gap', true),
         ...all(B.grilleBack(), 'dark'),
         ...all(B.grilleBars(), 'paint'),
         box([badge.x - 0.022, badge.y, 0], [0.03, 0.1, 0.075], 'paint', 0.012, [0, 0, -0.2]),
         box([badge.x - 0.039, badge.y, 0], [0.006, 0.045, 0.04], 'dark', 0.002, [0, 0, -0.2]),
       ]),
-      d('Щиток передка', 'Кузовные детали', [box([0.47, 0.6, 0], [0.01, 0.66, 1.42], 'dark', 0.004)], { bodyOnly: true }),
+      d('Щиток передка', 'Кузовные детали', [box([0.47, 0.57, 0], [0.01, 0.66, 1.42], 'dark', 0.004), box([0.6, 0.9, 0], [0.5, 0.02, 1.42], 'plastic', 0.008)], { bodyOnly: true }),
       d('Подкрылки', 'Кузовные детали', wheels((x, k) => [
-        part(place(new THREE.CylinderGeometry(0.352, 0.352, 0.25, 36, 1, true, Math.PI / 2, Math.PI), [x, 0.3, k * 0.625], [Math.PI / 2, 0, 0]), 'rubber'),
-        part(place(new THREE.CircleGeometry(0.352, 36, 0, Math.PI), [x, 0.3, k * 0.5]), 'rubber'),
+        part(place(new THREE.CylinderGeometry(0.352, 0.352, 0.295, 48, 1, true, Math.PI / 2 - 0.08, Math.PI + 0.16), [x, 0.3, k * 0.6475], [Math.PI / 2, 0, 0]), 'rubber'),
+        part(place(new THREE.CircleGeometry(0.352, 48, -0.08, Math.PI + 0.16), [x, 0.3, k * 0.5]), 'rubber'),
       ]), { bodyOnly: true }),
       d('Пороги', 'Кузовные детали', all(B.sills(), 'plastic')),
-      d('Накладки стоек', 'Решётки и облицовка', all(B.pillars(), 'plastic')),
+      d('Накладки стоек', 'Решётки и облицовка', [...all(B.pillars(), 'plastic'), ...BOTH.map(k => box(B.pillarPoint(k), [0.07, 0.018, 0.004], 'light', 0.0015))]),
       d('Брызговики', undefined, each(k => [box([2.8, 0.235, k * 0.69], [0.012, 0.24, 0.2], 'rubber', 0.004)])),
     ],
     glass: [
@@ -309,18 +325,18 @@ export function buildCar(): Record<NodeId, Detail[]> {
     bumpers: [
       d('Передний бампер', 'Бамперы', [
         part(B.frontBumper(), 'plastic'),
-        ...Array.from({ length: 6 }, (_, i) => box([-0.732 + ((i - 2.5) * 0.136) ** 2 * 0.09, 0.405, -0.34 + i * 0.136], [0.02, 0.036, 0.1], 'rubber', 0.006, [0, 0, 0.35])),
-        box([-0.782, 0.535, 0], [0.012, 0.112, 0.52], 'plate', 0.003),
+        ...Array.from({ length: 6 }, (_, i) => box([-0.734 + ((i - 2.5) * 0.136) ** 2 * 0.09, 0.41, -0.34 + i * 0.136], [0.02, 0.036, 0.1], 'rubber', 0.006, [0, 0, 0.35])),
+        ...plate([-0.787, 0.53, 0], -1),
       ]),
-      d('Задний бампер', 'Бамперы', [part(B.rearBumper(), 'plastic'), box([B.tailPoint(0.57, 0).x + 0.006, B.tailPoint(0.57, 0).y, 0], [0.01, 0.112, 0.52], 'plate', 0.003)]),
+      d('Задний бампер', 'Бамперы', [part(B.rearBumper(), 'plastic'), ...plate([B.tailPoint(0.57, 0).x + 0.008, B.tailPoint(0.57, 0).y, 0], 1)]),
     ],
-    molding: [d('Уплотнители стёкол', 'Уплотнители и молдинги', all(B.seals(), 'rubber', true))],
+    molding: [d('Уплотнители стёкол', 'Уплотнители и молдинги', all(B.seals(), 'rubber', true)), d('Водостоки крыши', 'Уплотнители и молдинги', all(B.gutters(), 'rubber', true))],
     headlight: [
-      d('Фары', 'Фары', [...all(B.headlights(), 'lens'), ...all(B.reflectors(), 'light')]),
+      d('Фары', 'Фары', [...all(B.headlights(), 'lens'), ...all(B.reflectors(), 'chrome', true), ...all(B.lightWalls(), 'dark', true), ...all(B.lightRims(), 'rubber', true), ...BOTH.map(k => ball(B.bulbPoint(k).toArray() as P3, 0.016, 'light'))]),
       d('Передние поворотники', 'Фонари и повторители', all(B.signals(), 'amber')),
       d('Боковые повторители', 'Фонари и повторители', each(k => [box(B.markerPoint(k), [0.07, 0.032, 0.014], 'amber', 0.005)])),
     ],
-    taillight: [d('Задние фонари', 'Фонари и повторители', [...all(B.tailRed(), 'red'), ...all(B.tailDark(), 'ruby'), ...all(B.tailWhite(), 'light'), ...all(B.tailAmber(), 'amber')])],
+    taillight: [d('Задние фонари', 'Фонари и повторители', [...all(B.tailRed(), 'red'), ...all(B.tailDark(), 'ruby'), ...all(B.tailWhite(), 'light'), ...all(B.tailAmber(), 'amber'), ...all(B.tailRims(), 'rubber', true)])],
     mirror: [d('Боковые зеркала', 'Зеркала', each(k => {
       const [x, y, z] = B.mirrorPoint(k);
       return [box([x, y, z], [0.075, 0.105, 0.155], 'plastic', 0.026, [0, k * 0.15, 0]), box([x + 0.037, y, z], [0.006, 0.085, 0.13], 'light', 0.002, [0, k * 0.15, 0]), box([x - 0.01, y - 0.03, k * 0.76], [0.05, 0.04, 0.08], 'plastic', 0.01)];
@@ -330,7 +346,7 @@ export function buildCar(): Record<NodeId, Detail[]> {
         const [x, y, z] = B.handlePoint(k);
         return [box([x, y, z - k * 0.012], [0.2, 0.055, 0.012], 'dark', 0.005), box([x, y + 0.008, z], [0.18, 0.024, 0.026], 'plastic', 0.01), rod([x + 0.02, 0.735, k * 0.79], [x + 0.02, 0.735, k * 0.812], 0.012, 'light')];
       })),
-      d('Замок багажника', 'Замки и ручки', [rod([lock.x - 0.02, lock.y, 0], [lock.x + 0.014, lock.y, 0], 0.02, 'light')]),
+      d('Замок багажника', 'Замки и ручки', [rod([lock.x - 0.02, lock.y, 0], [lock.x + 0.006, lock.y, 0], 0.014, 'light')]),
     ],
     wipers: [
       d('Передние дворники', 'Стеклоочиститель', [
