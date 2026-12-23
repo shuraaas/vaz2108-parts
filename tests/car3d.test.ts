@@ -1,15 +1,16 @@
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { ITEMS } from '../src/data';
 import { buildCar } from '../src/scene/car';
-import { NODES, type NodeId } from '../src/scheme';
+import { LAYERS, NODES, type NodeId } from '../src/scheme';
 
-const { parts } = buildCar();
+const car = buildCar();
 
 const boxOf = (ids: NodeId[]) => {
   const b = new Box3();
-  for (const id of ids) for (const p of parts[id]) {
-    p.geometry.computeBoundingBox();
-    b.union(p.geometry.boundingBox!);
+  for (const id of ids) for (const d of car[id]) for (const s of d.shapes) {
+    s.geometry.computeBoundingBox();
+    b.union(s.geometry.boundingBox!);
   }
   return b;
 };
@@ -17,8 +18,26 @@ const boxOf = (ids: NodeId[]) => {
 describe('3D car', () => {
   it('has geometry without broken coordinates for every node', () => {
     for (const n of NODES) {
-      expect(parts[n.id].length, n.id).toBeGreaterThan(0);
-      for (const p of parts[n.id]) expect([...p.geometry.getAttribute('position').array].every(Number.isFinite), n.id).toBe(true);
+      expect(car[n.id].length, n.id).toBeGreaterThan(0);
+      for (const d of car[n.id]) {
+        expect(d.shapes.length, d.name).toBeGreaterThan(0);
+        for (const s of d.shapes) expect(s.geometry.getAttribute('position').array.every(Number.isFinite), d.name).toBe(true);
+      }
+    }
+  });
+
+  it('gives details unique names inside a node', () => {
+    for (const n of NODES) expect(new Set(car[n.id].map(d => d.name)).size, n.id).toBe(car[n.id].length);
+  });
+
+  it('puts every node into exactly one layer', () => {
+    expect(LAYERS.flatMap(l => l.nodes).sort()).toEqual(NODES.map(n => n.id).sort());
+  });
+
+  it('links every detail to a non-empty section', () => {
+    for (const n of NODES) for (const d of car[n.id]) {
+      const group = d.group ?? n.group, sub = d.sub ?? n.sub;
+      expect(ITEMS.some(x => x.group === group && (!sub || x.sub === sub)), `${n.label} / ${d.name}`).toBe(true);
     }
   });
 

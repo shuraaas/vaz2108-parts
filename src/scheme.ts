@@ -32,3 +32,27 @@ export const NODES: SchemeNode[] = [
   { id: 'wipers', side: 'body', label: 'Дворники', group: 'Отопитель и омыватель', sub: 'Стеклоочиститель' },
   { id: 'wheels', side: 'body', label: 'Колёса', group: 'Диски и колёса' },
 ];
+
+export type LayerId = 'body' | 'glass' | 'wheels' | 'salon' | 'power' | 'chassis' | 'pipes' | 'electro';
+
+export const LAYERS: { id: LayerId; label: string; shell?: boolean; nodes: NodeId[] }[] = [
+  { id: 'body', label: 'Кузов', shell: true, nodes: ['panels', 'bumpers', 'headlight', 'taillight', 'mirror', 'locks', 'molding', 'wipers'] },
+  { id: 'glass', label: 'Стёкла', shell: true, nodes: ['glass'] },
+  { id: 'wheels', label: 'Колёса', shell: true, nodes: ['wheels'] },
+  { id: 'salon', label: 'Салон', nodes: ['salon'] },
+  { id: 'power', label: 'Двигатель и коробка', nodes: ['engine', 'gearbox', 'cooling', 'filters'] },
+  { id: 'chassis', label: 'Подвеска, тормоза, руль', nodes: ['suspension', 'brakes', 'steering'] },
+  { id: 'pipes', label: 'Топливо и выхлоп', nodes: ['fuel', 'exhaust'] },
+  { id: 'electro', label: 'Электрика и печка', nodes: ['electric', 'heater'] },
+];
+
+export const layerOf = (id: NodeId) => LAYERS.find(l => l.nodes.includes(id))!;
+
+export type PickKey = NodeId | `${NodeId}:${number}`;
+
+export const parsePick = (key: PickKey) => {
+  const [node, detail] = key.split(':');
+  return { node: node as NodeId, detail: detail === undefined ? null : +detail };
+};
+
+export const covers = (key: PickKey | null, node: NodeId, detail: number) => key === node || key === `${node}:${detail}`;

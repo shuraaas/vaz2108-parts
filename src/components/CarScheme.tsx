@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowRightIcon, Rotate3dIcon } from 'lucide-react';
+import { Rotate3dIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fmt, plural } from '../data';
 import { catHref } from '../route';
@@ -109,7 +109,7 @@ const ART: Record<NodeId, ReactNode> = {
   ),
 };
 
-const LAYERS: Record<Side, NodeId[]> = {
+const ORDER: Record<Side, NodeId[]> = {
   units: ['exhaust', 'fuel', 'salon', 'suspension', 'brakes', 'steering', 'heater', 'electric', 'cooling', 'gearbox', 'engine', 'filters'],
   body: ['glass', 'molding', 'bumpers', 'wheels', 'headlight', 'taillight', 'wipers', 'mirror', 'locks'],
 };
@@ -133,19 +133,25 @@ const wants3d = () => {
   }
 };
 
+const ROOMY = '(min-width: 768px) and (any-pointer: fine)';
+const watchRoomy = (f: () => void) => {
+  const m = matchMedia(ROOMY);
+  m.addEventListener('change', f);
+  return () => m.removeEventListener('change', f);
+};
+const useRoomy = () => useSyncExternalStore(watchRoomy, () => matchMedia(ROOMY).matches);
+
 export function CarScheme({ countOf }: { countOf: (group: string, sub?: string) => number }) {
   const [side, setSide] = useState<Side>('units');
   const [hot, setHot] = useState<NodeId | null>(null);
   const [deep, setDeep] = useState(wants3d);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState<NodeId | null>(null);
-  const solid = deep && !failed;
-  const id = hot ?? picked;
-  const cur = id ? BY_ID[id] : null;
+  const roomy = useRoomy();
+  const solid = roomy && deep && !failed;
+  const cur = hot ? BY_ID[hot] : null;
   const toggle3d = () => {
     setDeep(!solid);
     setFailed(false);
-    setPicked(null);
     setHot(null);
     try {
       localStorage.setItem(KEY, solid ? '0' : '1');
@@ -190,72 +196,57 @@ export function CarScheme({ countOf }: { countOf: (group: string, sub?: string) 
         </g>
       )}
       {side === 'body' && art('panels')}
-      {LAYERS[side].map(id => (
+      {ORDER[side].map(id => (
         <Link key={id} to={hrefOf(BY_ID[id])} tabIndex={-1} {...hover(id)}>
           <g className="fill-transparent stroke-transparent [&_*]:stroke-[14px] [&_*]:[vector-effect:non-scaling-stroke]">{ART[id]}</g>
         </Link>
       ))}
-      {LAYERS[side].map(art)}
+      {ORDER[side].map(art)}
     </svg>
   );
-  const open = picked ? BY_ID[picked] : null;
 
-  return (
-    <section aria-label="Схема машины" className="mb-4 rounded-xl border bg-card p-3 sm:p-4">
+  const plain = (
+    <>
       <div className="flex min-h-9 items-center justify-between gap-3">
         <p className="min-w-0 truncate text-sm">
           {cur ? (
             <><b className="font-semibold">{cur.label}</b> <span className="text-muted-foreground">{fmt(curCount)}<span className="max-sm:hidden"> {plural(curCount, 'товар', 'товара', 'товаров')}</span></span></>
           ) : (
-            <span className="text-muted-foreground">Выберите узел<span className="max-sm:hidden"> на {solid ? 'модели' : 'схеме'}</span></span>
+            <span className="text-muted-foreground">Выберите узел<span className="max-sm:hidden"> на схеме</span></span>
           )}
         </p>
         <div className="flex flex-none items-center gap-1.5">
-          <button type="button" aria-pressed={solid} onClick={toggle3d} className={cn('inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm text-muted-foreground transition-colors hover:text-foreground', solid && 'bg-muted text-foreground')}>
-            <Rotate3dIcon className="size-4" />3D
-          </button>
+          {roomy && (
+            <button type="button" aria-pressed={false} onClick={toggle3d} className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
+              <Rotate3dIcon className="size-4" />3D
+            </button>
+          )}
           <div role="group" aria-label="Вид схемы" className="flex rounded-full border p-0.5">
             {(Object.keys(SIDES) as Side[]).map(s => (
-              <button key={s} type="button" aria-pressed={side === s} onClick={() => { setSide(s); setHot(null); setPicked(null); }} className={cn('h-8 cursor-pointer rounded-full px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground', side === s && 'bg-muted text-foreground')}>
+              <button key={s} type="button" aria-pressed={side === s} onClick={() => { setSide(s); setHot(null); }} className={cn('h-8 cursor-pointer rounded-full px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground', side === s && 'bg-muted text-foreground')}>
                 {SIDES[s]}
               </button>
             ))}
           </div>
         </div>
       </div>
-
-      {solid ? (
-        <div className="relative">
-          <Suspense fallback={flat}>
-            <Car3D
-              side={side}
-              hot={hot}
-              picked={picked}
-              empty={NODES.filter(n => !countOf(n.group, n.sub)).map(n => n.id)}
-              onHover={setHot}
-              onPick={setPicked}
-              onFail={() => { setFailed(true); setPicked(null); }}
-            />
-          </Suspense>
-          {open && (
-            <Link to={hrefOf(open)} className="absolute bottom-3 left-1 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-lg">
-              Открыть: {open.label}<ArrowRightIcon className="size-4" />
-            </Link>
-          )}
-        </div>
-      ) : flat}
+      {flat}
       {failed && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">3D сейчас недоступно, показана плоская схема</p>}
-
       <nav aria-label="Узлы на схеме" className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
-        {NODES.filter(n => n.side === side).map(n => {
-          const cls = cn('inline-flex h-9 flex-none cursor-pointer items-center rounded-full border px-3 text-sm transition-colors', id === n.id && 'border-foreground bg-muted', !countOf(n.group, n.sub) && 'opacity-45');
-          return solid ? (
-            <button key={n.id} type="button" aria-pressed={picked === n.id} onClick={() => setPicked(picked === n.id ? null : n.id)} className={cls}>{n.label}</button>
-          ) : (
-            <Link key={n.id} to={hrefOf(n)} {...hover(n.id)} className={cls}>{n.label}</Link>
-          );
-        })}
+        {NODES.filter(n => n.side === side).map(n => (
+          <Link key={n.id} to={hrefOf(n)} {...hover(n.id)} className={cn('inline-flex h-9 flex-none cursor-pointer items-center rounded-full border px-3 text-sm transition-colors', hot === n.id && 'border-foreground bg-muted', !countOf(n.group, n.sub) && 'opacity-45')}>{n.label}</Link>
+        ))}
       </nav>
+    </>
+  );
+
+  return (
+    <section aria-label="Схема машины" className="mb-4 rounded-xl border bg-card p-3 sm:p-4">
+      {solid ? (
+        <Suspense fallback={plain}>
+          <Car3D countOf={countOf} onClose={toggle3d} onFail={() => setFailed(true)} />
+        </Suspense>
+      ) : plain}
     </section>
   );
 }

@@ -11,7 +11,7 @@ export const WHEELBASE = 2.46;
 export const WHEEL_R = 0.29;
 export const REAR = WHEELBASE;
 
-const WIDTH: P2[] = [[0, 0.74], [0.3, 0.785], [0.5, 0.808], [0.62, 0.812], [0.9, 0.755], [1.37, 0.56]];
+const WIDTH: P2[] = [[0, 0.72], [0.25, 0.766], [0.417, 0.798], [0.55, 0.806], [0.715, 0.808], [0.735, 0.803], [0.91, 0.755], [1.37, 0.56]];
 
 function halfWidth(x: number, y: number) {
   let w = WIDTH[WIDTH.length - 1][1];
@@ -22,6 +22,7 @@ function halfWidth(x: number, y: number) {
       break;
     }
   }
+  for (const c of [0, WHEELBASE]) w += 0.013 * Math.exp(-(((Math.hypot(x - c, y - WHEEL_R) - 0.345) / 0.045) ** 2));
   if (x < -0.2) w *= 1 - 0.14 * ((-0.2 - x) / 0.58) ** 2;
   if (x > 2.7) w *= 1 - 0.07 * ((x - 2.7) / 0.5) ** 2;
   return w;
@@ -79,21 +80,32 @@ const arc = (cx: number, cy: number, r: number, n = 18): P2[] =>
     return px(cx + r * Math.cos(a), cy - r * Math.sin(a));
   });
 
+const SEAM = 196;
 const NOSE: P2[] = [px(176, 215), px(158, 228), px(152, 250), px(152, 268)];
-const HOOD: P2[] = [px(176, 215), px(260, 202), px(350, 188)];
+const LIP: P2[] = [px(SEAM, 211), px(176, 215)];
+const HOOD: P2[] = [px(SEAM, 211), px(260, 202), px(350, 188)];
 const SCREEN: P2[] = [px(350, 188), px(466, 113)];
 const ROOF: P2[] = [px(466, 113), px(480, 111), px(600, 109), px(735, 118), px(750, 126)];
 const HATCH: P2[] = [px(750, 126), px(862, 196)];
 const TAIL: P2[] = [px(862, 196), px(878, 206), px(881, 235), px(879, 268)];
 
-const SIDE: P2[] = [
-  px(152, 268), px(154, 290), px(219, 300), ...arc(285, 314, 65), px(352, 321), px(684, 323), ...arc(751, 314, 65), px(818, 304), px(876, 298),
-  ...[...TAIL].reverse(), ...[...HATCH].reverse().slice(1), ...[...ROOF].reverse().slice(1), ...[...SCREEN].reverse().slice(1), ...[...HOOD].reverse().slice(1), ...NOSE.slice(1, 3),
+const FENDER: P2[] = [
+  px(SEAM, 211), px(260, 202), px(350, 188), px(366, 190), px(381, 206), px(377, 260), px(382, 312), px(383, 321), px(352, 321),
+  ...arc(285, 314, 65).reverse(), px(219, 300), px(SEAM, 297),
 ];
+const DOOR: P2[] = [px(381, 206), px(398, 190), px(470, 121), px(608, 119), px(614, 200), px(618, 250), px(610, 314), px(382, 312), px(377, 260)];
+const QUARTER: P2[] = [
+  px(350, 188), px(466, 113), px(480, 111), px(600, 109), px(735, 118), px(750, 126), px(862, 196), px(878, 206), px(881, 235), px(879, 268), px(876, 298), px(818, 304),
+  ...arc(751, 314, 65).reverse(), px(684, 323), px(383, 321), px(382, 312), px(610, 314), px(618, 250), px(614, 200), px(608, 119), px(470, 121), px(398, 190), px(381, 206), px(366, 190),
+];
+const MASK: P2[] = [px(SEAM, 211), px(176, 215), px(158, 228), px(152, 250), px(152, 268), px(SEAM, 268)];
+const SIGNAL: P2[] = [px(160, 228), px(172, 223), px(170, 249), px(153, 249)];
+const PILLAR: P2[] = [px(609, 121), px(626, 122), px(637, 199), px(615, 200)];
+const SILL: P2[] = [px(354, 313), px(684, 315), px(684, 323), px(352, 321)];
+const CARD: P2[] = [px(392, 202), px(606, 202), px(610, 250), px(604, 300), px(390, 300)];
 const DOOR_GLASS: P2[] = [px(415, 197), px(482, 128), px(601, 127), px(604, 198)];
 const REAR_GLASS: P2[] = [px(638, 197), px(628, 127), px(722, 130), px(806, 184), px(798, 193)];
-
-const LEVELS = [...new Set([...WIDTH.map(w => w[0]), ...Array.from({ length: 28 }, (_, i) => +(i * 0.055).toFixed(3))])].sort((a, b) => a - b);
+const LEVELS = [...new Set([...WIDTH.map(w => w[0]), ...Array.from({ length: 46 }, (_, i) => +(i * 0.032).toFixed(3))])].sort((a, b) => a - b);
 
 function band(poly: P2[], y: number, above: boolean): P2[] {
   const out: P2[] = [];
@@ -111,7 +123,7 @@ function sideMesh(outline: P2[], holes: P2[][], side: number, out = 0) {
   const edges = loops.flatMap(l => l.map((a, i) => [a, l[(i + 1) % l.length]] as const)).filter(([a, b]) => Math.abs(a[0] - b[0]) > 1e-9);
   const xs = loops.flat().map(p => p[0]);
   const min = Math.min(...xs), max = Math.max(...xs);
-  for (let x = min; x < max; x += 0.05) xs.push(x);
+  for (let x = min; x < max; x += 0.032) xs.push(x);
   xs.sort((a, b) => a - b);
   const pos: number[] = [], nor: number[] = [];
   const put = ([x, y]: P2) => {
@@ -141,69 +153,92 @@ function sideMesh(outline: P2[], holes: P2[][], side: number, out = 0) {
 }
 
 const V3 = (x: number, y: number, t: number, out: number) => new THREE.Vector3(...skin(x, y, t, 0, out));
-export const sideLine = (pts: P2[], side: number, out = 0.004) => {
-  const at = along(pts);
-  return Array.from({ length: 41 }, (_, i) => new THREE.Vector3(...skin(...at(i / 40), side, 0, out)));
-};
-
-const topLine = (pts: P2[], crown: number, t: number) => {
-  const at = along(pts);
-  return Array.from({ length: 25 }, (_, i) => {
-    const [x, y, z] = skin(...at(i / 24), t, crown);
-    return new THREE.Vector3(x, y + 0.004, z);
-  });
-};
-
 export const BOTH = [-1, 1];
-const LIGHT = { s0: 0.18, s1: 0.78, t0: 0.46, t1: 0.95 };
-const LAMP = { s0: 0.36, s1: 0.76, t0: 0.46, t1: 0.99 };
+const LIGHT = { s0: 0.2, s1: 0.8, t0: 0.47, t1: 0.86 };
+const LAMP = { s0: 0.36, s1: 0.78 };
+const HOOD_T = 0.9;
+const GLASS_T = 0.9, HATCH_T = 0.86;
 
-export function panels() {
-  const cut = (pts: P2[], b: typeof LIGHT) => [
-    strip(pts, 0, 0, b.s0),
-    strip(pts, 0, b.s1, 1),
-    strip(pts, 0, b.s0, b.s1, -b.t0, b.t0),
-    ...BOTH.map(k => strip(pts, 0, b.s0, b.s1, k * b.t1, k)),
-  ];
-  return [
-    ...BOTH.map(k => sideMesh(SIDE, [DOOR_GLASS, REAR_GLASS], k)),
-    strip(HOOD, 0.028),
-    strip(ROOF, 0.028),
-    ...framed(SCREEN, 0.028, 0.07, 0.95, 0.9),
-    ...framed(HATCH, 0.028, 0.08, 0.86, 0.86),
-    ...cut(NOSE, LIGHT),
-    ...cut(TAIL, LAMP),
-  ];
-}
+export const hood = () => [strip(HOOD, 0.028, 0, 1, -HOOD_T, HOOD_T)];
+export const fenders = () => BOTH.flatMap(k => [sideMesh(FENDER, [], k), strip(HOOD, 0.028, 0, 1, k * HOOD_T, k)]);
+export const doors = () => BOTH.map(k => sideMesh(DOOR, [DOOR_GLASS], k));
+export const quarters = () => BOTH.map(k => sideMesh(QUARTER, [REAR_GLASS], k));
+export const pillars = () => BOTH.map(k => sideMesh(PILLAR, [], k, 0.004));
+export const sills = () => BOTH.map(k => sideMesh(SILL, [], k, 0.005));
+export const doorCards = () => BOTH.map(k => sideMesh(CARD, [], k, -0.045));
+export const roof = () => [strip(ROOF, 0.028), ...framed(SCREEN, 0.028, 0.07, 0.95, GLASS_T)];
+export const hatch = () => [...framed(HATCH, 0.028, 0.08, 0.86, HATCH_T), strip(TAIL, 0, 0, LAMP.s0)];
+export const rearPanel = () => [strip(TAIL, 0, LAMP.s1, 1), strip(TAIL, 0, LAMP.s0, LAMP.s1, -0.46, 0.46)];
 
-export function seams() {
-  const door: P2[] = [px(396, 200), px(381, 206), px(377, 260), px(382, 312), px(610, 314), px(618, 250), px(612, 200), px(609, 122)];
-  return [
-    ...BOTH.map(k => sideLine(door, k)),
-    ...BOTH.map(k => sideLine([px(196, 232), px(876, 233)], k)),
-    ...BOTH.map(k => topLine(HOOD, 0.028, k * 0.9)),
-    ...BOTH.map(k => topLine(ROOF, 0.028, k * 0.92)),
-  ];
-}
+const bulge = (g: THREE.BufferGeometry, by: number, behind = Infinity) => {
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const z = Math.abs(p.getZ(i));
+    if (p.getX(i) > behind) continue;
+    p.setX(i, p.getX(i) - by * clamp((0.36 - z) / 0.2, 0, 1));
+  }
+  g.computeVertexNormals();
+  return g;
+};
 
-export const grille = () => [0.36, 0.48, 0.6].map(s => strip(NOSE, 0, s, s + 0.05, -0.4, 0.4, 1));
+const lip = () => {
+  const g = strip(LIP, 0.028), p = g.getAttribute('position'), low = strip(LIP, 0).getAttribute('position');
+  const [front] = px(176, 0), [back] = px(SEAM, 0);
+  for (let i = 0; i < p.count; i++) p.setY(i, THREE.MathUtils.lerp(low.getY(i), p.getY(i), clamp((p.getX(i) - front) / (back - front), 0, 1)));
+  return bulge(g, 0.022, back - 0.01);
+};
 
-export const glass = () => [
-  ...BOTH.flatMap(k => [sideMesh(DOOR_GLASS, [], k, -0.006), sideMesh(REAR_GLASS, [], k, -0.006)]),
-  strip(SCREEN, 0.028, 0.07, 0.95, -0.9, 0.9),
-  strip(HATCH, 0.028, 0.08, 0.86, -0.86, 0.86),
+export const mask = () => [
+  ...BOTH.map(k => sideMesh(MASK, [], k)),
+  lip(),
+  bulge(strip(NOSE, 0, 0, LIGHT.s0), 0.022),
+  strip(NOSE, 0, LIGHT.s1, 1),
+  ...BOTH.map(k => strip(NOSE, 0, LIGHT.s0, LIGHT.s1, k * 0.4, k * LIGHT.t0)),
 ];
+export const grilleBack = () => [strip(NOSE, 0, LIGHT.s0, LIGHT.s1, -0.4, 0.4).translate(0.03, 0, 0)];
+export const grilleBars = () => [
+  bulge(strip(NOSE, 0, 0.2, 0.27, -0.4, 0.4), 0.022),
+  bulge(strip(NOSE, 0, 0.39, 0.59, -0.4, 0.4), 0.034),
+  bulge(strip(NOSE, 0, 0.71, 0.8, -0.4, 0.4), 0.022),
+  ...[-0.27, -0.14, 0, 0.14, 0.27].map(t => bulge(strip(NOSE, 0, 0.27, 0.71, t - 0.006, t + 0.006), 0.012)),
+];
+export const nosePoint = (s: number, t: number) => new THREE.Vector3(...skin(...along(NOSE)(s), t));
 
 export const headlights = () => BOTH.map(k => strip(NOSE, 0, LIGHT.s0, LIGHT.s1, k * LIGHT.t0, k * LIGHT.t1));
-export const taillights = () => BOTH.map(k => strip(TAIL, 0, LAMP.s0, LAMP.s1, k * LAMP.t0, k * LAMP.t1));
+export const reflectors = () => BOTH.map(k => strip(NOSE, 0, LIGHT.s0, LIGHT.s1, k * LIGHT.t0, k * LIGHT.t1).translate(0.05, 0, 0));
+export const signals = () => BOTH.flatMap(k => [strip(NOSE, 0, LIGHT.s0, LIGHT.s1, k * LIGHT.t1, k), sideMesh(SIGNAL, [], k, 0.004)]);
 
-export const moldings = () =>
-  BOTH.flatMap(k => ([[352, 684], [818, 868]] as P2[]).map(([a, b]) =>
-    grid(24, 3, (u, v) => {
-      const [x, y] = px(a + (b - a) * u, 293 - 7 * v);
-      return skin(x, y, k, 0, 0.012 * Math.sin(Math.PI * clamp(v, 0.15, 0.85)));
-    })));
+const lamp = (s0: number, s1: number, t0: number, t1: number) => BOTH.map(k => strip(TAIL, 0, s0, s1, k * t0, k * t1, 4));
+const LAMP_MID = (LAMP.s0 + LAMP.s1) / 2;
+export const tailRed = () => lamp(LAMP.s0, LAMP_MID, 0.62, 0.78);
+export const tailDark = () => [...lamp(LAMP.s0, LAMP.s1, 0.46, 0.62), ...lamp(LAMP.s0, LAMP.s1, 0.78, 0.88)];
+export const tailWhite = () => lamp(LAMP_MID, LAMP.s1, 0.62, 0.78);
+export const tailAmber = () => lamp(LAMP.s0, LAMP.s1, 0.88, 1);
 
+export const sideGlass = () => BOTH.flatMap(k => [sideMesh(DOOR_GLASS, [], k, -0.006), sideMesh(REAR_GLASS, [], k, -0.006)]);
+export const windscreen = () => [strip(SCREEN, 0.028, 0.07, 0.95, -GLASS_T, GLASS_T)];
+export const rearGlass = () => [strip(HATCH, 0.028, 0.08, 0.86, -HATCH_T, HATCH_T)];
+
+const loop = (at: (s: number) => P3, r: number) => {
+  const pts = Array.from({ length: 160 }, (_, i) => new THREE.Vector3(...at(i / 160)));
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, r, 6, true);
+};
+const frame = (pts: P2[], s0: number, s1: number, t: number) => {
+  const ring = along([[s0, -t], [s0, t], [s1, t], [s1, -t], [s0, -t]]);
+  const at = along(pts);
+  return loop(k => {
+    const [s, v] = ring(k);
+    return skin(...at(s), v, 0.028);
+  }, 0.009);
+};
+export const seals = () => [
+  ...BOTH.flatMap(k => [DOOR_GLASS, REAR_GLASS].map(g => {
+    const at = along([...g, g[0]]);
+    return loop(s => skin(...at(s), k, 0, 0.001), 0.0085);
+  })),
+  frame(SCREEN, 0.07, 0.95, GLASS_T),
+  frame(HATCH, 0.08, 0.86, HATCH_T),
+];
 function bumper(center: number, corner: number, dir: number, levels: [number, number, number][]) {
   return grid(48, levels.length - 1, (u, v) => {
     const [y, inset, end] = levels[Math.round(v * (levels.length - 1))];
@@ -221,13 +256,12 @@ function bumper(center: number, corner: number, dir: number, levels: [number, nu
   });
 }
 
-export const bumpers = () => [
-  bumper(-0.776, -0.62, 1, [[0.61, 0.09, -0.23], [0.612, 0.012, -0.23], [0.59, 0, -0.24], [0.46, 0, -0.29], [0.44, 0.02, -0.3], [0.35, 0.07, -0.34]]),
-  bumper(3.204, 3.09, -1, [[0.565, 0.09, 2.69], [0.567, 0.012, 2.69], [0.55, 0, 2.7], [0.44, 0, 2.74], [0.42, 0.02, 2.75], [0.33, 0.07, 2.8]]),
-];
+export const frontBumper = () => bumper(-0.776, -0.62, 1, [[0.61, 0.09, -0.23], [0.612, 0.012, -0.23], [0.59, 0, -0.24], [0.475, 0, -0.29], [0.46, 0.02, -0.295], [0.35, 0.06, -0.34]]);
+export const rearBumper = () => bumper(3.204, 3.09, -1, [[0.565, 0.09, 2.69], [0.567, 0.012, 2.69], [0.55, 0, 2.7], [0.45, 0, 2.74], [0.435, 0.02, 2.75], [0.33, 0.07, 2.8]]);
 
 export const handlePoint = (side: number) => skin(...px(587, 219), side, 0, 0.012);
 export const mirrorPoint = (side: number) => skin(...px(404, 191), side, 0, 0.07);
+export const markerPoint = (side: number) => skin(...px(341, 240), side, 0, 0.003);
 export const screenPoint = (s: number, t: number) => new THREE.Vector3(...skin(...along(SCREEN)(s), t, 0.045));
 export const hatchPoint = (s: number, t: number) => new THREE.Vector3(...skin(...along(HATCH)(s), t, 0.045));
 export const tailPoint = (s: number, t: number) => new THREE.Vector3(...skin(...along(TAIL)(s), t));
