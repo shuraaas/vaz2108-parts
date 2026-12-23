@@ -5,17 +5,24 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { fmt, plural } from '../data';
 import { catHref } from '../route';
+import bodyUrl from '../scene/body.bin?url';
 import { buildCar } from '../scene/car';
+import { decodeShell } from '../scene/shell';
 import { createStage, type Events, type Stage } from '../scene/stage';
 import { LAYERS, NODES, layerOf, parsePick, type LayerId, type NodeId, type PickKey, type SchemeNode } from '../scheme';
 
 type Props = { countOf: (group: string, sub?: string) => number; onClose: () => void; onFail: () => void };
 
+const shell = await fetch(bodyUrl).then(r => {
+  if (!r.ok) throw new Error(`body ${r.status}`);
+  return r.arrayBuffer();
+}).then(decodeShell);
+
 const BY_ID = Object.fromEntries(NODES.map(n => [n.id, n])) as Record<NodeId, SchemeNode>;
 const pill = 'inline-flex h-[38px] flex-none cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm text-muted-foreground transition-colors hover:text-foreground';
 
 export default function Car3D({ countOf, onClose, onFail }: Props) {
-  const [car] = useState(buildCar);
+  const [car] = useState(() => buildCar(shell));
   const [off, setOff] = useState<LayerId[]>([]);
   const [xray, setXray] = useState(false);
   const [solo, setSolo] = useState(false);
@@ -219,6 +226,10 @@ export default function Car3D({ countOf, onClose, onFail }: Props) {
           })}
         </div>
       )}
+      <p className={cn('text-xs text-muted-foreground', full ? 'mt-2 text-right' : 'mt-3 text-center')}>
+        Модель кузова: <a href="https://zenodo.org/records/10299771" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">CristianMFQ</a>,{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">CC BY 4.0</a>, с изменениями
+      </p>
     </div>
   );
 }

@@ -1,10 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/data';
 import { buildCar } from '../src/scene/car';
+import { decodeShell } from '../src/scene/shell';
 import { LAYERS, NODES, type NodeId } from '../src/scheme';
 
-const car = buildCar();
+const car = buildCar(await decodeShell(new Uint8Array(readFileSync(new URL('../src/scene/body.bin', import.meta.url))).buffer));
 
 const boxOf = (ids: NodeId[]) => {
   const b = new Box3();
